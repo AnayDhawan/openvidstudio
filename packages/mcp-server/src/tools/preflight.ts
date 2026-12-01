@@ -7,7 +7,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { chromium, resolvedPlaywrightVersion } from "@openvidstudio/capture";
 import { resolveProjectRoot, spawnCapture } from "../util";
 import { loadConfig } from "../config";
-import { omnivoiceCommands, probeEdgeTts, type NarrationEngine } from "./generateNarration";
+import { omnivoiceCommands, probeEdgeTts, listEdgeVoices, type NarrationEngine } from "./generateNarration";
+import { checkEdgeLanguage, languageCodes } from "../edgeVoices";
 import { PREFLIGHT_BENCHMARK_COMPOSITION_ID } from "./stitchComposition";
 import { runTool } from "./mcp";
 
@@ -31,6 +32,11 @@ export interface PreflightInput {
    * it actually needs a measured fps to base a time estimate on.
    */
   benchmark?: boolean;
+  /**
+   * A language tag to check against the languages edge-tts has a voice for (`hi`, `pt-BR`). Only used when the
+   * narration engine is edge-tts. A tag it has no voice for fails the check with the list of those it has.
+   */
+  language?: string;
   /**
    * The narration engine to check for, overriding narration.engine in openvidstudio.config.json. It is the
    * same switch generate_narration takes, so a caller can ask "could I narrate with omnivoice here?" without
@@ -72,6 +78,8 @@ export interface PreflightResult {
   blockers: string[];
   /** Present only when input.benchmark was true. */
   benchmarkResult?: BenchmarkResult;
+  /** The language codes edge-tts has a voice for, when the engine is edge-tts and the listing could be fetched. */
+  edgeTtsLanguages?: string[];
 }
 
 function which(cmd: string): string | null {
@@ -421,6 +429,37 @@ export async function runPreflight(input: PreflightInput): Promise<PreflightResu
     });
   }
 
+  // Which languages edge-tts can speak. Fetching the list needs the network, so a failure is a note and never a
+  // blocker; only a language the caller named that is not in a list that WAS fetched fails the check, and that
+  // one blocks, since narration in that language cannot be made at all.
+  let edgeTtsLanguages: string[] | undefined;
+  if (engine === "edge-tts" && narration) {
+    const listed = listEdgeVoices();
+    if (!listed.ok) {
+      checks.push({
+        name: "edge-tts-languages",
+        ok: true,
+        detail: `could not list the languages edge-tts has a voice for (${listed.error}); that needs the network. ${input.language ? `"${input.language}" was not checked.` : "Nothing is blocked by this."}`,
+        blocking: false,
+      });
+    } else {
+      edgeTtsLanguages = languageCodes(listed.listing);
+      const asked = input.language !== undefined ? checkEdgeLanguage(input.language, listed.listing) : undefined;
+      if (asked && !asked.ok) {
+        checks.push({ name: "edge-tts-languages", ok: false, detail: asked.message, fix: "Use a language tag from the list.", blocking: true });
+      } else {
+        checks.push({
+          name: "edge-tts-languages",
+          ok: true,
+          detail:
+            `${edgeTtsLanguages.length} languages have an edge-tts voice: ${edgeTtsLanguages.join(", ")}.` +
+            (asked ? ` "${input.language}" is one of them.` : ""),
+          blocking: false,
+        });
+      }
+    }
+  }
+
   // compose_score needs a real python with its DSP stack importable, not just a python on
   // PATH, so this checks the same import line the tool itself depends on rather than
   // guessing from the interpreter's presence alone. Same python-then-python3 fallback order
@@ -452,6 +491,7 @@ export async function runPreflight(input: PreflightInput): Promise<PreflightResu
     checks,
     blockers,
     ...(benchmarkResult ? { benchmarkResult } : {}),
+    ...(edgeTtsLanguages ? { edgeTtsLanguages } : {}),
   };
 }
 
@@ -476,7 +516,11 @@ export function registerPreflight(server: McpServer): void {
         "adds an omnivoice check whose fix is the install command and the Python requirement (the first run " +
         "downloads the model). Without the input, narration.engine in the config picks the engine for these " +
         "checks, but generate_narration does not read that setting: it must be called with engine: \"omnivoice\" " +
-        "too, or it uses edge-tts and sends the text to Microsoft. Narration is reported as non blocking, " +
+        "too, or it uses edge-tts and sends the text to Microsoft. With edge-tts it also lists the languages that have " +
+        "an edge-tts voice (edge-tts --list-voices, which needs the network: a failed listing is a note, never a " +
+        "blocker) in an edge-tts-languages check and in edgeTtsLanguages. Pass language (hi, pt-BR) to check one: a " +
+        "language with no voice fails that check, and blocks, with the whole list; only the language is checked, " +
+        "never a voice name. Narration is reported as non blocking, " +
         "since a silent video still renders. Pass benchmark: true to also render ~60 frames of a fixed " +
         "benchmark composition (init_project seeds it, so this works even before any real video is planned) " +
         "and report real frames/sec plus CPU count in benchmarkResult -- off by default since it costs a " +
@@ -487,6 +531,7 @@ export function registerPreflight(server: McpServer): void {
         appUrl: z.string().optional(),
         benchmark: z.boolean().optional(),
         engine: z.enum(["edge-tts", "say", "espeak", "omnivoice"]).optional(),
+        language: z.string().min(1).optional(),
       },
     },
     async (input) => runTool("preflight", () => runPreflight(input)),

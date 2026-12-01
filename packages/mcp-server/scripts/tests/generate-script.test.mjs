@@ -305,6 +305,35 @@ console.log("\n== the tool never writes ==");
   check("the project's own beats.json is untouched", fs.readFileSync(path.join(root, "src", "videos", "demo", "beats.json"), "utf8") === '{"untouched":true}\n');
 }
 
+console.log("\n== the approval packet is what write_beats_file writes (#190) ==");
+{
+  const { runWriteBeatsFile } = require(path.join(distDir, "tools", "writeBeatsFile.js"));
+  // A project with nothing in it, so a file that appears can only come from a call made here.
+  const clean = fs.mkdtempSync(path.join(os.tmpdir(), "ovs-generate-script-packet-"));
+  const skeleton = runGenerateScript({ projectRoot: clean, ...brief });
+  const packet = runGenerateScript({ projectRoot: clean, ...brief, draft: draftFrom(skeleton) });
+  check("the project is still empty after the skeleton call and the draft call", listFilesRecursive(clean).length === 0);
+  check("the packet is the validated stage with the full beatsJson, a line on every beat", packet.stage === "validated" && packet.validation.valid === true && packet.beatsJson.beats.length === 6 && packet.beatsJson.beats.every((b) => typeof b.vo === "string"));
+  check("both stages end `next` with the one-line statement that nothing was written", [skeleton, packet].every((r) => /Nothing has been written to disk\.$/.test(r.next) && !r.next.includes("\n")));
+
+  const written = runWriteBeatsFile({ projectRoot: clean, videoName: "packet", beatsJson: packet.beatsJson });
+  check("write_beats_file accepts the packet's beatsJson as it is", written.written === true);
+  const text = fs.readFileSync(written.path, "utf8");
+  check("the file it writes is the packet's beatsJson, byte for byte", text === JSON.stringify(packet.beatsJson, null, 2) + "\n");
+  check("read back, the file deep-equals the packet's beatsJson", sameJson(JSON.parse(text), packet.beatsJson));
+  check("the warnings write_beats_file returns are the warnings the packet showed the human", sameJson(written.warnings, packet.validation.warnings));
+  check("the write created that one file and nothing else", listFilesRecursive(clean).join(",") === path.join("src", "videos", "packet", "beats.json"));
+
+  // Controls that are meant to fail: the checks above would pass for any file if they compared loosely.
+  const edited = { ...packet.beatsJson, beats: packet.beatsJson.beats.map((b, i) => (i === 0 ? { ...b, vo: `${b.vo} extra` } : b)) };
+  check("control: a packet edited after the fact is not the file that was written", text !== JSON.stringify(edited, null, 2) + "\n");
+  const search = skeleton.plan.beats.find((b) => b.id === "demo-search");
+  const tooFast = runGenerateScript({ projectRoot: clean, ...brief, draft: draftFrom(skeleton, { "demo-search": search.wordBudget.suggested * 2 }) });
+  const refused = runWriteBeatsFile({ projectRoot: clean, videoName: "refused", beatsJson: tooFast.beatsJson });
+  check("an invalid packet is refused by write_beats_file with the packet's own errors", tooFast.validation.valid === false && refused.valid === false && sameJson(refused.errors, tooFast.validation.errors));
+  check("...and the refused write creates no file", !fs.existsSync(path.join(clean, "src", "videos", "refused")));
+}
+
 console.log("\n== registration and the MCP surface ==");
 {
   const registered = createMcpServer()._registeredTools;

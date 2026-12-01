@@ -116,6 +116,10 @@ export { Atmosphere, DotGrid, Flash, Black, Letterbox } from "./atmosphere";
 export { AnimatedBeams, beamCurve, beamProgress, beamDash, DEFAULT_BEAM_CYCLE, DEFAULT_BEAM_GAP } from "./AnimatedBeams";
 export type { AnimatedBeamsProps, BeamAnchor } from "./AnimatedBeams";
 
+// Marquee: a looping row or column of logos, stats or features, frame-driven
+export { Marquee, marqueeOffset, marqueeDistance, marqueeCopies, fitMarqueePeriod, DEFAULT_MARQUEE_PERIOD, DEFAULT_MARQUEE_GAP } from "./Marquee";
+export type { MarqueeProps, MarqueeDirection } from "./Marquee";
+
 // UI chrome: windows, JSON viewer, tool chips, badges, glass panel, chapter HUD (C4)
 export { Window, JsonView, Check, Cross, ToolChip, Pill, Glass, ChapterHud } from "./panels";
 export type { Chapter } from "./panels";

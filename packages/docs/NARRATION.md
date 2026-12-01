@@ -166,8 +166,8 @@ cuts show the Hindi caption, see above):
 | Spanish (`ñ á é í ó ú ü ¡ ¿`) | Correct. All 73 glyphs of the test line come from the bundled Inter. |
 | German (`ä ö ü ß Ä Ö`) | Correct, including a 34 letter compound word in a 640 px column. All 79 glyphs from Inter. |
 | Hindi (Devanagari) | Correct: conjuncts (`ज्ञ क्ष त्र ध्व द्यु श्र द्ध`), reph (`ऊर्जा`), nukta (`ज़`), matras and the danda all shaped, no empty boxes. Drawn by a **system** font (Nirmala UI on Windows), not a bundled one. |
-| Chinese (`zh-Hans`: `我们把每一个演示都变成一段清晰、有节奏的视频，让团队不用再花几个小时去剪辑和配音。`) | Correct, with `lang="zh-Hans"`. Cut into 25 reveal units that join back to the line, wraps on two lines inside a 1400 px card, no empty boxes, and as much ink as the same text unclipped (ratio 1.02). Drawn by a **system** font (PingFang SC on macOS), not a bundled one. |
-| Japanese (`ja`: kana, kanji, `、` and `。`) | Correct. `ja` is taken from the kana. Hiragino Sans on macOS drew all 55 glyphs, three lines in a 1080 px wide frame, no empty boxes or clipped glyphs, and no line starts with `。`, `、` or `ー`. |
+| Chinese (`zh-Hans`: `我们把每一个演示都变成一段清晰、有节奏的视频，让团队不用再花几个小时去剪辑和配音。`) | Correct, with `lang="zh-Hans"`. Cut into 25 reveal units that join back to the line, wraps on two lines in a 1080 px wide frame, no empty boxes, and as much ink as the same text unclipped (ratio 1.02). Drawn by a **system** font (PingFang SC on macOS), not a bundled one. |
+| Japanese (`ja`: kana, kanji, `、` and `。`) | Correct. `ja` is taken from the kana. Hiragino Sans on macOS drew all 55 glyphs, on three lines in a 1080 px wide frame, with no empty boxes and no clipped glyphs (ink ratio 1.00). |
 
 Hindi captions therefore depend on the machine having a Devanagari font. Windows ships one (Nirmala UI, the
 one used here) and macOS does too: Kohinoor Devanagari drew all 61 Devanagari glyphs of the test line on macOS
@@ -180,7 +180,7 @@ weight, and renders must work offline with no font loader), so the machine has t
 them (PingFang SC, Hiragino Sans, Microsoft YaHei, Yu Gothic). A Linux machine needs `fonts-noto-cjk`. The caption's font
 stack names a CJK font per platform in the order of its language, so the Japanese fonts come before the Chinese ones for
 `ja` and the other way round for `zh-Hans`; pass `lang` to `Caption` for Chinese, because Han characters alone do not say
-which. Three things were checked, on macOS 15 (2026-12-01), by rendering and measuring the page, not by eye:
+which. Three things were checked, on macOS (2026-12-01), by rendering and measuring the page, not by eye:
 
 - **Font fallback.** Each character was drawn on a canvas in the caption's own stack and compared with what the same
   stack draws for a code point no font has; none matched, so there are no empty boxes. The test also proves it can fail:

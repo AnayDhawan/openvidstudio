@@ -117,6 +117,10 @@ export { Atmosphere, DotGrid, Flash, Black, Letterbox } from "./atmosphere";
 export { AnimatedBeams, beamCurve, beamProgress, beamDash, DEFAULT_BEAM_CYCLE, DEFAULT_BEAM_GAP } from "./AnimatedBeams";
 export type { AnimatedBeamsProps, BeamAnchor } from "./AnimatedBeams";
 
+// Spotlight: a pool of light on a point or along a path, as a glow or a dim, frame-driven
+export { Spotlight, spotlightPosition, spotlightOpacity, spotlightGradient, DEFAULT_SPOTLIGHT_RADIUS, DEFAULT_SPOTLIGHT_SOFTNESS, DEFAULT_SPOTLIGHT_FADE } from "./Spotlight";
+export type { SpotlightProps, SpotlightPoint, SpotlightMode } from "./Spotlight";
+
 // UI chrome: windows, JSON viewer, tool chips, badges, glass panel, chapter HUD (C4)
 export { Window, JsonView, Check, Cross, ToolChip, Pill, Glass, ChapterHud } from "./panels";
 export type { Chapter } from "./panels";

@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { resolveProjectRoot, sanitizeSegment } from "../util";
 import { PY_DIR } from "../paths";
+import { checkEdgeLanguage, parseEdgeVoiceListing, type EdgeVoiceListing } from "../edgeVoices";
 import { runTool } from "./mcp";
 
 /**
@@ -296,6 +297,34 @@ function runEdgeTts(args: string[]): SpawnSyncReturns<string> {
   return r.error ? spawnSync("python", ["-m", "edge_tts", ...args], { encoding: "utf8" }) : r;
 }
 
+let edgeListing: EdgeVoiceListing | undefined;
+
+export type EdgeListingResult = { ok: true; listing: EdgeVoiceListing } | { ok: false; error: string };
+
+/**
+ * The languages edge-tts has a voice for, from `edge-tts --list-voices`. That fetches the list from
+ * Microsoft, so it needs the network: a failure comes back as { ok: false, error } for the caller to turn into a
+ * note, and is never thrown. A listing that worked is kept for the life of the process, so preflight and
+ * generate_narration in one session ask the service once.
+ */
+export function listEdgeVoices(): EdgeListingResult {
+  if (edgeListing) return { ok: true, listing: edgeListing };
+  const r = spawnSync("edge-tts", ["--list-voices"], { encoding: "utf8", timeout: 30000 });
+  const run = r.error ? spawnSync("python", ["-m", "edge_tts", "--list-voices"], { encoding: "utf8", timeout: 30000 }) : r;
+  if (run.error || run.status !== 0) {
+    return { ok: false, error: run.error ? run.error.message : lastErrorLine(run.stderr) || `edge-tts --list-voices exited with status ${run.status}` };
+  }
+  const listing = parseEdgeVoiceListing(run.stdout ?? "");
+  if (listing.languages.length === 0) return { ok: false, error: "edge-tts --list-voices printed no voices" };
+  edgeListing = listing;
+  return { ok: true, listing };
+}
+
+/** Test hook: forget the kept listing so the next call fetches again. */
+export function resetEdgeVoiceListing(): void {
+  edgeListing = undefined;
+}
+
 export interface EdgeTtsProbe {
   ok: boolean;
   /** The installed version, when it could be read. */
@@ -386,6 +415,20 @@ function synthesize(
   return { ok: false, error: `no usable audio after 3 attempts${cause}.${hint}` };
 }
 
+/**
+ * Refuses a language edge-tts has no voice for, before any audio is made, with the list of the ones it has.
+ * The listing needs the network; when it cannot be had this checks nothing and lets synthesis find out, as it
+ * always did, so an offline or rate-limited run is never blocked by a check.
+ */
+function assertEdgeLanguages(languages: string[]): void {
+  const result = listEdgeVoices();
+  if (!result.ok) return;
+  for (const language of languages) {
+    const c = checkEdgeLanguage(language, result.listing);
+    if (!c.ok) throw new Error(c.message);
+  }
+}
+
 export function runGenerateNarration(input: GenerateNarrationInput): GenerateNarrationResult {
   const videoName = sanitizeSegment(input.videoName, "videoName");
   const projectRoot = resolveProjectRoot(input.projectRoot);
@@ -394,6 +437,7 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
   const baseLanguage = sanitizeLanguage(input.baseLanguage ?? "en");
   const languages = (input.languages?.length ? input.languages : [baseLanguage]).map(sanitizeLanguage);
   if (!languages.includes(baseLanguage)) languages.unshift(baseLanguage);
+  if (engine === "edge-tts") assertEdgeLanguages(languages);
 
   const beatsFile = path.join(projectRoot, "src", "videos", videoName, "beats.json");
   if (!fs.existsSync(beatsFile)) {

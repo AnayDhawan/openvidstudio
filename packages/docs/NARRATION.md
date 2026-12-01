@@ -187,6 +187,15 @@ and not partway through the next one.
 
 `edge-tts` needs `pip install edge-tts`. When a line comes back with "no usable audio", the warning ends with the last error line edge-tts printed.
 
+**Which languages have a voice.** `preflight` with edge-tts lists them (an `edge-tts-languages` check and an
+`edgeTtsLanguages` array, 75 codes in the listing saved for the tests), read from `edge-tts --list-voices`. Pass
+`language` (`hi`, `pt-BR`) to check one: a language with no voice fails that check, and blocks, with the whole list.
+`generate_narration` does the same for `baseLanguage` and `languages` before it makes any audio. Only the language is
+checked, never the voice: the service accepts `de-DE-ConradNeural` and the listing does not carry it, so a full voice
+name in `voices` is never refused for being absent from the list. The listing comes from Microsoft's service, so it needs
+the network; when it cannot be fetched, `preflight` says so in a note that does not block and `generate_narration` skips
+the check and leaves a failure, if there is one, to synthesis, as it always did.
+
 **If the text must not leave the machine**, use `omnivoice` (and pass `engine: "omnivoice"`
 to `generate_narration`, see below), or `say` on macOS. OmniVoice on a CPU is slow: one
 20-word line took about 35 times its audio length to generate on the machine described

@@ -79,6 +79,7 @@ export { BrowserFrame } from "./DeviceFrame";
 // Kinetic typography
 export { TitleSlam, Caption, captionLayout } from "./KineticText";
 export type { CaptionPosition, CaptionRect } from "./KineticText";
+export { captionFontStack, captionLanguage, captionTokens, segmentRun, hasNoSpaceScript } from "./captionText";
 
 // Terminal replay
 export {

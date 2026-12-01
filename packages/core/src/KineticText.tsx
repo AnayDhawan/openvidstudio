@@ -6,6 +6,7 @@ import { useCurrentFrame, useVideoConfig } from "remotion";
 import { pop, SPRING, staggerDelay, tween, E } from "./motion";
 import { Blip } from "./sfx";
 import { color } from "./tokens";
+import { captionFontStack, captionLanguage, captionTokens } from "./captionText";
 
 // System-safe fallback stack, not the @remotion/google-fonts network loader: that loader fetches
 // from fonts.gstatic.com at render time, which hangs the whole render (30s timeout, then a fatal
@@ -131,17 +132,26 @@ export const Caption: React.FC<{
   fontSize?: number;
   position?: CaptionPosition;
   avoid?: CaptionRect;
-}> = ({ text, at, out, fontSize = 34, position = "bottom", avoid }) => {
+  /**
+   * The language of `text` (`ja`, `zh-Hans`, `zh-Hant`, `ko`, `hi`). It picks which CJK fonts come first, which matters for
+   * Han characters (Chinese and Japanese draw many differently), and tells the browser how to break lines. Left out, kana
+   * gives `ja` and Hangul gives `ko`; Chinese text should say so.
+   */
+  lang?: string;
+}> = ({ text, at, out, fontSize = 34, position = "bottom", avoid, lang }) => {
   const frame = useCurrentFrame();
   const { width: videoWidth, height: videoHeight } = useVideoConfig();
-  const words = text.split(" ");
+  // Split on spaces as ever; a token of a spaceless script (Chinese, Japanese, Thai) is cut into reveal units.
+  const tokens = captionTokens(text, lang);
+  const resolvedLang = captionLanguage(text, lang);
+  const unitCount = tokens.reduce((n, t) => n + t.units.length, 0);
   if (frame < at || (out !== undefined && frame > out + 10)) return null;
   const exit =
     out !== undefined ? tween(frame, [out, out + 10], [0, 1], E.snap) : 0;
   const { side, maxWidth } = captionLayout(position, avoid, videoWidth, videoHeight, fontSize);
   // Stagger so the last word's wipe ends exactly at the settle frame; a short caption keeps the
   // 2-frame stagger it always had.
-  const step = words.length > 1 ? Math.min(2, (CAPTION_SETTLE_FRAMES - CAPTION_WIPE_FRAMES) / (words.length - 1)) : 0;
+  const step = unitCount > 1 ? Math.min(2, (CAPTION_SETTLE_FRAMES - CAPTION_WIPE_FRAMES) / (unitCount - 1)) : 0;
   const travel = exit * 24;
   const anchor: React.CSSProperties =
     side === "bottom"
@@ -164,8 +174,12 @@ export const Caption: React.FC<{
     >
       <div
         data-ovs-caption-card=""
+        lang={resolvedLang}
         style={{
-          fontFamily: uiFamily,
+          fontFamily: captionFontStack(resolvedLang),
+          // Kinsoku: no full stop or closing bracket at the start of a line, no opening bracket at the end. Only
+          // affects CJK and punctuation runs, so spaced text breaks exactly as before.
+          lineBreak: "strict",
           fontWeight: 500,
           fontSize,
           color: color.textPrimary,
@@ -186,23 +200,37 @@ export const Caption: React.FC<{
           maxWidth,
         }}
       >
-        {words.map((w, i) => {
-          const d = at + i * step;
-          const wipe = tween(frame, [d, d + CAPTION_WIPE_FRAMES], [100, 0], E.snap);
-          return (
-            <span
-              key={i}
-              data-ovs-caption-word=""
-              style={{
-                clipPath: `inset(0 ${wipe}% 0 0)`,
-                display: "inline-block",
-                textShadow: "0 1px 3px rgba(0,0,0,0.6)",
-              }}
-            >
-              {w}
-            </span>
-          );
-        })}
+        {(() => {
+          let n = 0;
+          const reveal = (unitIndex: number, content: string, inline: boolean) => {
+            const d = at + unitIndex * step;
+            const wipe = tween(frame, [d, d + CAPTION_WIPE_FRAMES], [100, 0], E.snap);
+            return (
+              <span
+                key={unitIndex}
+                data-ovs-caption-word=""
+                style={{
+                  clipPath: `inset(0 ${wipe}% 0 0)`,
+                  display: inline ? "inline" : "inline-block",
+                  textShadow: "0 1px 3px rgba(0,0,0,0.6)",
+                }}
+              >
+                {content}
+              </span>
+            );
+          };
+          return tokens.map((token, ti) => {
+            if (token.units.length <= 1) return reveal(n++, token.text, false);
+            // A run of a spaceless script: one flex item whose units are inline, so the line breaker still sees one
+            // run of text and applies the CJK line-breaking rules, and a long run wraps inside the card instead of
+            // overflowing it (overflow-wrap: anywhere is what lets a run with no break opportunity shrink).
+            return (
+              <span key={`run-${ti}`} data-ovs-caption-run="" style={{ overflowWrap: "anywhere", textAlign: side === "left" || side === "right" ? "left" : "center" }}>
+                {token.units.map((u) => reveal(n++, u, true))}
+              </span>
+            );
+          });
+        })()}
       </div>
     </div>
   );

@@ -43,6 +43,7 @@ const BEATS = [
   { id: "code-demo", kind: "dom-demo", template: "code" },
   { id: "compare-demo", kind: "dom-demo", template: "comparison" },
   { id: "cta-demo", kind: "dom-demo", template: "cta" },
+  { id: "log-demo", kind: "dom-demo", template: "changelog-list" },
   { id: "title-demo", kind: "dom-demo", template: "title" },
   { id: "start-demo", kind: "dom-demo", mode: "starter" },
 ];
@@ -137,7 +138,9 @@ for (const b of BEATS) {
   const golden = fs.existsSync(goldenPath) ? fs.readFileSync(goldenPath, "utf8").replace(/\r\n/g, "\n") : null;
   check(`${b.id} (${b.template ?? b.mode}) in a 1920x1080 project is byte-identical to the golden`, golden !== null && landscapeSources[b.id] === golden);
 }
-check("the set covers all 12 templates and the starter", new Set(BEATS.filter((b) => b.template).map((b) => b.template)).size === 12 && BEATS.some((b) => b.mode === "starter"));
+// Every template the scaffolder knows is in the set, read from the TemplateName union so adding one does not mean editing a count.
+const templateNames = [...fs.readFileSync(path.join(packageRoot, "src", "scenes", "templates.ts"), "utf8").match(/export type TemplateName =([^;]+);/)[1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
+check("the set covers every template and the starter", templateNames.every((t) => BEATS.some((b) => b.template === t)) && BEATS.some((b) => b.mode === "starter"));
 
 console.log("\n== vertical: sources are generated from the 1080x1920 frame ==");
 const vertical = await buildProject({ width: 1080, height: 1920 });

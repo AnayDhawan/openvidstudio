@@ -187,6 +187,24 @@ and not partway through the next one.
 
 `edge-tts` needs `pip install edge-tts`. When a line comes back with "no usable audio", the warning ends with the last error line edge-tts printed.
 
+## edge-tts and OmniVoice compared
+
+The two engines that sound like a person, side by side. Every cell is a figure or behaviour stated elsewhere in
+this file or in `generate_narration`.
+
+| | `edge-tts` (default) | `omnivoice` (`engine: "omnivoice"`) |
+|---|---|---|
+| **Network use** | Every line goes to Microsoft's speech service, and **the narration text is sent to Microsoft**. It needs a network at generation time | None once the model is cached. The text never leaves the machine. The first run downloads the model from Hugging Face; later runs may still check for a newer version unless `HF_HUB_OFFLINE=1` is set |
+| **Languages** | A voice per language, picked with `voice` and `voices` | 600+ languages, no voice to pick per language. The 600+ figure is upstream's claim, not something checked here |
+| **Setup cost** | `pip install edge-tts`, any current Python 3.8+ | Python 3.10+, PyTorch and `pip install omnivoice`, and a 3.27 GB model cache (3,267,472,413 bytes on the measured machine) |
+| **Speed** | About a minute for five minutes of speech | Slow on a CPU: about 35 times real time to generate (34.6x and 36.1x on one 20-word line, 8-core CPU), 38 to 39 times for the whole command. A GPU is much faster (upstream quotes 40 times faster than real time; not measured here) |
+| **Voice cloning** | No | Yes: `refAudio` (a local clip) clones a voice across every language of the video, and `instruct` describes one with no clip |
+| **Word timings** | Yes, `public/audio/vo/<beatId>.words.json` for `useNarrationWords` | None. The result says so |
+| **Check** | `preflight` synthesizes one word | `preflight` with `engine: "omnivoice"` checks the launcher or a python that can import `omnivoice`; it does not load the model |
+
+`say` and `espeak` are the other two local engines, in the table above. They are quicker than either and
+sound worse.
+
 **If the text must not leave the machine**, use `omnivoice` (and pass `engine: "omnivoice"`
 to `generate_narration`, see below), or `say` on macOS. OmniVoice on a CPU is slow: one
 20-word line took about 35 times its audio length to generate on the machine described

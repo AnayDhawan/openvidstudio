@@ -60,7 +60,8 @@ then directed.
   been checked. It writes nothing itself.
 - **Narration that can stay on your machine.** The default voice, edge-tts, sends the text to Microsoft's
   speech service. The optional OmniVoice engine (`engine: "omnivoice"`) runs locally, and `preflight`
-  checks for it.
+  checks for it. [The two are compared](packages/docs/NARRATION.md#edge-tts-and-omnivoice-compared) on network
+  use, languages, setup, speed and voice cloning.
 - **Pacing that knows the language.** Hindi, Spanish and German get word budgets measured from real audio,
   instead of English's 2.3-2.9 words a second.
 - **Directed, not recorded.** Push-ins, depth, a cursor that arcs and settles, transitions that
@@ -169,7 +170,7 @@ The default narration engine, `edge-tts`, sends the narration text to Microsoft'
 `omnivoice` engine keeps the text on your machine, but only when `generate_narration` is called with
 `engine: "omnivoice"`. It does not read `narration.engine` or `narration.voice` from
 `openvidstudio.config.json` (`init_project` writes both there), so editing the config does not switch the
-engine. See [NARRATION.md](packages/docs/NARRATION.md).
+engine. See [the comparison in NARRATION.md](packages/docs/NARRATION.md#edge-tts-and-omnivoice-compared).
 
 ```bash
 # Windows. Reopen the terminal after installing ffmpeg, winget only puts it on PATH for new shells.

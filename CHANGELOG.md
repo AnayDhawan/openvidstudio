@@ -7,6 +7,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 
 - **`Spotlight` in `@openvidstudio/core` (#201).** A pool of light that sits on a point or travels a path of `{ frame, x, y }` keyframes: `"glow"` adds the accent colour over the picture (a cursor glow), `"dim"` darkens everything outside a soft-edged circle. Frame-driven, with no CSS animation, hover or randomness, so two renders of one frame are identical. Colours are tokens read at render time. API.md has the props and a still.

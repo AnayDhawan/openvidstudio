@@ -365,6 +365,27 @@ export function runScaffoldScene(
     );
   }
 
+  if (template === "before-after") {
+    // The two captures, by the names capture_screenshot gives a beat called <id>-before and <id>-after.
+    const find = (which: "before" | "after") => {
+      const size = pngSize(path.join(projectRoot, "public", "images", `${beatId}-${which}.png`));
+      return size ? { staticPath: `images/${beatId}-${which}.png`, width: size.width, height: size.height } : undefined;
+    };
+    const before = find("before");
+    const after = find("after");
+    const variant = /side[- ]by[- ]side|\bsplit\b|next to each other/i.test(description) ? "split" : "wipe";
+    ctx.beforeAfter = { before, after, variant };
+    for (const [which, found] of [["before", before], ["after", after]] as const) {
+      notes.push(
+        found
+          ? `Frame sized from the real ${which} capture: ${found.width}x${found.height}.`
+          : `No public/images/${beatId}-${which}.png, so the scene shows a labelled placeholder for the ${which}. Run ` +
+              `capture_screenshot with beatId "${beatId}-${which}", then re-run scaffold_scene with overwrite: true.`,
+      );
+    }
+    notes.push(`Shown as a ${variant}${variant === "wipe" ? "" : " (side by side)"}. Change MODE at the top of the scene to switch.`);
+  }
+
   const source = renderTemplate(template, ctx, input.kind);
 
   if (!input.dryRun) {
@@ -400,7 +421,8 @@ export function registerScaffoldScene(server: McpServer): void {
         "of beats.json and use its own description, narration and duration. The rest of this description " +
         "covers \"template\" mode specifically. Pick the shape with `template`, or let it choose from the " +
         "capture method and what the beat's description talks about. Templates: browser-capture and " +
-        "recording (for real captures), terminal, split-panel, checklist, stat, code, comparison, cta, " +
+        "recording (for real captures), terminal, split-panel, checklist, stat, code, comparison, before-after " +
+        "(two captures of one screen, wiped or side by side), cta, " +
         "title. For real-screenshot beats " +
         "the frame is sized from the actual PNG on disk rather than guessed, so the page is not letterboxed. " +
         "For real-recording/higgsfield-clip beats, the real recording's length is probed with ffprobe and, " +
@@ -432,6 +454,7 @@ export function registerScaffoldScene(server: McpServer): void {
             "stat",
             "code",
             "comparison",
+            "before-after",
             "cta",
             "title",
             "terminal-cast",

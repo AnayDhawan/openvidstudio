@@ -107,6 +107,13 @@ One file per beat. **How a scene gets written depends on the creative level in t
   `DirectedShot` to give a capture a move.
 - **literal, or a tight time budget: use a template.** `scaffold_scene` in its default
   `"template"` mode emits a scene that renders as-is from the beat's own copy and duration.
+  The `before-after` template shows two captures of one screen: wiped (the after sweeps over the
+  before) or side by side, stacked in a portrait frame. Capture them with `capture_screenshot` as the
+  beats `<beatId>-before` and `<beatId>-after`, so they land at `public/images/<beatId>-before.png` and
+  `-after.png`, and the frame is sized from them; a capture that is missing shows a labelled
+  placeholder, so the scene still renders. `MODE` at the top of the scene switches the look, and a
+  description that says "side by side" starts it as a split. A description that says "before and
+  after", "wipe" or "redesign" picks the template.
 - Either way the scene passes STYLE.md's hard rules, and any number it shows comes from
   `facts.json` (see Run records and facts below) or a capture, never from memory.
 - Bespoke scenes live anywhere under the video folder; point the beat at the file with
@@ -486,6 +493,7 @@ VO specifically, silently omits the layer with no warning:
 | Asset | Path | Written by | Read by |
 |---|---|---|---|
 | Screenshot | `public/images/<beatId>.png` | `capture_screenshot` | the `real-screenshot` scene `scaffold_scene` generates |
+| Before and after captures | `public/images/<beatId>-before.png`, `public/images/<beatId>-after.png` | `capture_screenshot` (with beatId `<beatId>-before` and `<beatId>-after`) | the `before-after` scene `scaffold_scene` generates |
 | Recording / Higgsfield clip | `public/video/<beatId>.mp4` | `capture_screen_recording` / `import_higgsfield_clip` | the `real-recording` / `higgsfield-clip` scene `scaffold_scene` generates |
 | VO narration | `public/audio/vo/<beatId>.mp3` | `generate_narration` (edge-tts unless `engine` is passed; it does not read `narration.engine` from the config), or dev-provided | `stitch_composition`, only if the file exists at this exact path when it runs |
 | Music bed | `public/audio/music-bed.mp3` | (dev-provided, or a copy of the built-in `public/sfx/music-bed.mp3`) | `stitch_composition`, only if the file exists at this exact path when it runs |

@@ -42,6 +42,7 @@ const BEATS = [
   { id: "stat-demo", kind: "dom-demo", template: "stat" },
   { id: "code-demo", kind: "dom-demo", template: "code" },
   { id: "compare-demo", kind: "dom-demo", template: "comparison" },
+  { id: "ba-demo", kind: "dom-demo", template: "before-after" },
   { id: "cta-demo", kind: "dom-demo", template: "cta" },
   { id: "title-demo", kind: "dom-demo", template: "title" },
   { id: "start-demo", kind: "dom-demo", mode: "starter" },
@@ -82,6 +83,8 @@ async function buildProject({ width, height }) {
   const capFile = await png("public/images/cap-shot.png", 1440, 900, { r: 40, g: 60, b: 90 });
   sidecar(capFile, [100, 400]);
   await png("public/images/old-asset.png", 1280, 720, { r: 90, g: 60, b: 40 });
+  await png("public/images/ba-demo-before.png", 1440, 900, { r: 150, g: 50, b: 50 });
+  await png("public/images/ba-demo-after.png", 1440, 900, { r: 50, g: 150, b: 80 });
   fs.mkdirSync(path.join(root, "public", "video"), { recursive: true });
   for (const id of ["rec-clip", "gen-clip"]) {
     // Not a decodable video: scaffold_scene only needs the file to exist (the duration probe
@@ -137,7 +140,9 @@ for (const b of BEATS) {
   const golden = fs.existsSync(goldenPath) ? fs.readFileSync(goldenPath, "utf8").replace(/\r\n/g, "\n") : null;
   check(`${b.id} (${b.template ?? b.mode}) in a 1920x1080 project is byte-identical to the golden`, golden !== null && landscapeSources[b.id] === golden);
 }
-check("the set covers all 12 templates and the starter", new Set(BEATS.filter((b) => b.template).map((b) => b.template)).size === 12 && BEATS.some((b) => b.mode === "starter"));
+// Every template the scaffolder knows is in the set, read from the TemplateName union so adding one does not mean editing a count.
+const templateNames = [...fs.readFileSync(path.join(packageRoot, "src", "scenes", "templates.ts"), "utf8").match(/export type TemplateName =([^;]+);/)[1].matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
+check("the set covers every template and the starter", templateNames.every((t) => BEATS.some((b) => b.template === t)) && BEATS.some((b) => b.mode === "starter"));
 
 console.log("\n== vertical: sources are generated from the 1080x1920 frame ==");
 const vertical = await buildProject({ width: 1080, height: 1920 });

@@ -40,6 +40,7 @@ export type TemplateName =
   | "stat"
   | "code"
   | "comparison"
+  | "before-after"
   | "cta"
   | "title"
   | "terminal-cast"
@@ -105,6 +106,18 @@ export interface SceneContext {
    * ships "your-org"/"your-repo" placeholders for a project that has a real remote.
    */
   repo?: { owner: string; name: string; license?: string; language?: string; isFallback: boolean };
+  /**
+   * For the before-after template: the two real captures, from public/images/<beatId>-before.png and
+   * -after.png, sized from the files on disk. A missing one is left out and the scene draws a labelled
+   * placeholder in its place, so the scene renders as it is. `variant` is how they are shown: "wipe" lays
+   * the after over the before and sweeps a line across; "split" puts them side by side (stacked in a
+   * portrait frame). It comes from the beat's description and is a constant at the top of the scene.
+   */
+  beforeAfter?: {
+    before?: { staticPath: string; width: number; height: number };
+    after?: { staticPath: string; width: number; height: number };
+    variant: "wipe" | "split";
+  };
 }
 
 /** The 1920x1080 stage every template was first laid out for. */
@@ -762,6 +775,142 @@ ${SAFE_WRAP(stage, `          <div style={{ display: "flex", ${stage.portrait ? 
 `;
 }
 
+/**
+ * Two captures of the same screen, before and after a change, for a visual-change beat.
+ *
+ * "wipe" lays the after over the before and sweeps a line left to right, so the eye is shown exactly what
+ * moved; "split" puts them side by side (stacked in a portrait frame, where side by side would be two
+ * thumbnails). Both are in the one scene file behind a `MODE` constant, so changing the look is one word.
+ * The frame is sized from the real capture, the same as browser-capture, and a capture that is not on disk
+ * yet is a labelled placeholder rather than a broken image, so the scene always renders.
+ */
+function beforeAfter(ctx: SceneContext): string {
+  const stage = stageOf(ctx);
+  const ba = ctx.beforeAfter ?? { variant: "wipe" as const };
+  const ref = ba.before ?? ba.after;
+  const w = ref?.width ?? 1440;
+  const h = ref?.height ?? 900;
+  const aspect = h / w;
+  // The wipe is one frame; the split is two. A landscape split shares the safe width, a portrait one stacks.
+  const wipeW = Math.min(stage.portrait ? Math.round(stage.w * 0.85) : 1200, Math.max(w, 640));
+  const gap = 48;
+  const splitW = stage.portrait ? Math.round(stage.w * 0.85) : Math.floor((stage.safeW - gap) / 2);
+  const cap = captionWindow(ctx.durationFrames);
+  const start = Math.round(ctx.durationFrames * 0.3);
+  const end = Math.round(ctx.durationFrames * 0.72);
+  const asset = (a: { staticPath: string } | undefined, label: string) =>
+    a ? `<Img src={staticFile("${esc(a.staticPath)}")} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />` : `<Placeholder label="${label}" />`;
+  return `${HEADER(ctx.beatId, "before-after", ctx.description)}
+//
+// Two captures of the same screen. Capture them with capture_screenshot, beatId "${ctx.beatId}-before" and
+// "${ctx.beatId}-after", so they land at public/images/${ctx.beatId}-before.png and -after.png, then re-run
+// scaffold_scene with overwrite: true to size the frame from them. A capture that is missing shows a
+// labelled placeholder, so this renders as it is.
+//
+// MODE is the look: "wipe" sweeps the after over the before, "split" shows them side by side${stage.portrait ? " (stacked, in this portrait frame)" : ""}.
+
+import React from "react";
+import { Img, staticFile, useCurrentFrame } from "remotion";
+import { CinematicScene, Layer, Caption, Pill, color, radius, panelShadow, monoStack, tween, E } from "@openvidstudio/core";
+
+const MODE: "wipe" | "split" = "${ba.variant}";
+
+const WIPE_W = ${wipeW};
+const WIPE_H = ${Math.round(wipeW * aspect)};
+const SPLIT_W = ${splitW};
+const SPLIT_H = ${Math.round(splitW * aspect)};
+const GAP = ${gap};
+
+const Placeholder: React.FC<{ label: string }> = ({ label }) => (
+  <div
+    style={{
+      width: "100%",
+      height: "100%",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      background: color.panel,
+      color: color.textSecondary,
+      fontFamily: monoStack(),
+      fontSize: 30,
+    }}
+  >
+    capture the {label} here
+  </div>
+);
+
+const Frame: React.FC<{ width: number; height: number; children: React.ReactNode }> = ({ width, height, children }) => (
+  <div
+    style={{
+      position: "relative",
+      width,
+      height,
+      overflow: "hidden",
+      borderRadius: radius.window,
+      border: \`1px solid \${color.panelBorder}\`,
+      boxShadow: panelShadow(true),
+      background: color.panel,
+    }}
+  >
+    {children}
+  </div>
+);
+
+export const ${ctx.componentName}: React.FC = () => {
+  const frame = useCurrentFrame();
+  // How much of the after is showing, as a percentage of the frame's width, left to right.
+  const shown = tween(frame, [${start}, ${end}], [0, 100], E.cinematic);
+  return (
+    <CinematicScene
+${GENTLE_CAMERA(stage, ctx.durationFrames, 1.03, 1.1)}
+      overlay={<Caption text="${esc(captionLine(ctx.vo))}" at={${cap.at}} out={${cap.out}} fontSize={30} position="${captionPosition(ctx.beatId)}" />}
+    >
+      <Layer depth={0}>
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {MODE === "wipe" ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 28 }}>
+              <div style={{ display: "flex", width: WIPE_W, justifyContent: "space-between" }}>
+                <Pill color={color.danger} size={24}>Before</Pill>
+                <Pill color={color.success} size={24}>After</Pill>
+              </div>
+              <Frame width={WIPE_W} height={WIPE_H}>
+                <div style={{ position: "absolute", inset: 0 }}>${asset(ba.before, "before")}</div>
+                <div style={{ position: "absolute", inset: 0, clipPath: \`inset(0 \${100 - shown}% 0 0)\` }}>${asset(ba.after, "after")}</div>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    bottom: 0,
+                    left: \`\${shown}%\`,
+                    width: 4,
+                    marginLeft: -2,
+                    background: color.accent,
+                    boxShadow: \`0 0 24px \${color.accent}\`,
+                    opacity: shown > 0 && shown < 100 ? 1 : 0,
+                  }}
+                />
+              </Frame>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "${stage.portrait ? "column" : "row"}", alignItems: "center", gap: GAP }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 20 }}>
+                <Pill color={color.danger} size={24}>Before</Pill>
+                <Frame width={SPLIT_W} height={SPLIT_H}>${asset(ba.before, "before")}</Frame>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 20 }}>
+                <Pill color={color.success} size={24}>After</Pill>
+                <Frame width={SPLIT_W} height={SPLIT_H}>${asset(ba.after, "after")}</Frame>
+              </div>
+            </div>
+          )}
+        </div>
+      </Layer>
+    </CinematicScene>
+  );
+};
+`;
+}
+
 function cta(ctx: SceneContext): string {
   const owner = ctx.repo?.owner ?? "your-org";
   const name = ctx.repo?.name ?? "your-repo";
@@ -827,6 +976,7 @@ const KEYWORDS: [RegExp, TemplateName][] = [
   [/\bterminal|command|shell|cli\b|npm |npx |install|clone|build\b/i, "terminal"],
   [/\bchecklist|requirement|prereq|steps?\b|tick|verify\b/i, "checklist"],
   [/\bconfig|json|code panel|snippet|mcp\.json|package\.json\b/i, "code"],
+  [/\bbefore\b.*\bafter\b|\bbefore\/after\b|\bwipe\b|\bredesign|\bold (ui|design|version)\b/i, "before-after"],
   [/\bversus|vs\.?\b|compare|comparison|two (options|panels|tiers)|either\b/i, "comparison"],
   [/\bcta|call to action|repo|github|star\b/i, "cta"],
   [/\bstat|number|percent|count|figure|\$\d/i, "stat"],
@@ -871,6 +1021,8 @@ export function renderTemplate(
       return code(ctx);
     case "comparison":
       return comparison(ctx);
+    case "before-after":
+      return beforeAfter(ctx);
     case "cta":
       return cta(ctx);
     case "title":

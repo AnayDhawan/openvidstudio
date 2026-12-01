@@ -7,6 +7,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The Claude plugin now pins server 2.1.0 and is version 1.3.0.** 2.1.0 is on npm, so a new plugin install runs a server with `generate_script`, the `before-after`, `changelog-list` and `code-diff` scene templates, and the narration and caption fixes.
+
 ## [2.1.0] - 2026-12-01
 
 ### Added

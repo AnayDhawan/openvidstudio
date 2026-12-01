@@ -121,6 +121,10 @@ export type { AnimatedBeamsProps, BeamAnchor } from "./AnimatedBeams";
 export { Spotlight, spotlightPosition, spotlightOpacity, spotlightGradient, DEFAULT_SPOTLIGHT_RADIUS, DEFAULT_SPOTLIGHT_SOFTNESS, DEFAULT_SPOTLIGHT_FADE } from "./Spotlight";
 export type { SpotlightProps, SpotlightPoint, SpotlightMode } from "./Spotlight";
 
+// Marquee: a looping row or column of logos, stats or features, frame-driven
+export { Marquee, marqueeOffset, marqueeDistance, marqueeCopies, fitMarqueePeriod, DEFAULT_MARQUEE_PERIOD, DEFAULT_MARQUEE_GAP } from "./Marquee";
+export type { MarqueeProps, MarqueeDirection } from "./Marquee";
+
 // UI chrome: windows, JSON viewer, tool chips, badges, glass panel, chapter HUD (C4)
 export { Window, JsonView, Check, Cross, ToolChip, Pill, Glass, ChapterHud } from "./panels";
 export type { Chapter } from "./panels";

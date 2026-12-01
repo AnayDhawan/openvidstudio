@@ -126,6 +126,13 @@ One file per beat. **How a scene gets written depends on the creative level in t
   beat lasts. A description with "what's new", "release notes" or "changelog" picks it.
 - Bespoke scenes live anywhere under the video folder; point the beat at the file with
   `scene: "./scenes/Whatever.tsx"` and `stitch_composition` wires it.
+- **A code change: the `code-diff` template.** Pass `diff` (a unified diff: `git diff` output, a patch, or a bare
+  diff whose changed lines start with `+` or `-`) to `scaffold_scene`, and it reads the files, hunks and changed lines
+  and draws them in `CodePanel` with `marks`: added lines are tinted in the `success` token with a `+`, removed lines in
+  the `danger` token with a `-`, unchanged lines left plain, so a brand recolours it. Sixty lines is the most it keeps;
+  a diff longer than the panel scrolls through them on the beat's own timing, and a line wider than the panel is cut
+  with an ellipsis. In a portrait frame the panel is as wide as the safe box and a thousand pixels tall. With no `diff`
+  it shows a small placeholder one. A description with "diff", "patch", "pull request" or "code change" picks it.
 
 Rules for the scene files themselves:
 - Any beat with `captureMethod: "screenshot"` or `"recording"`: capture it

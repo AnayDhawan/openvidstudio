@@ -41,6 +41,7 @@ const BEATS = [
   { id: "list-demo", kind: "dom-demo", template: "checklist" },
   { id: "stat-demo", kind: "dom-demo", template: "stat" },
   { id: "code-demo", kind: "dom-demo", template: "code" },
+  { id: "diff-demo", kind: "dom-demo", template: "code-diff" },
   { id: "compare-demo", kind: "dom-demo", template: "comparison" },
   { id: "ba-demo", kind: "dom-demo", template: "before-after" },
   { id: "cta-demo", kind: "dom-demo", template: "cta" },

@@ -17,6 +17,7 @@ import { probeVideoDurationFrames } from "../scenes/videoDuration";
 import { readCursorPoints } from "../scenes/cursorPoints";
 import { detectRepoInfo } from "../scenes/repoInfo";
 import { findChangelog, CHANGE_KINDS, MAX_CHANGELOG_ITEMS } from "../scenes/changelogInfo";
+import { diffForScene, parseUnifiedDiff, PLACEHOLDER_DIFF, MAX_DIFF_LINES } from "../scenes/diffInfo";
 import { loadConfig } from "../config";
 
 export type { SceneKind };
@@ -50,6 +51,8 @@ export interface ScaffoldSceneInput {
    * src/videos/<video>/changelog.json, then the newest release in the project's CHANGELOG.md.
    */
   changelog?: { version: string; date?: string; items: (string | { text: string; kind?: (typeof CHANGE_KINDS)[number] })[] };
+  /** For the code-diff template: a unified diff (`git diff` output, or a bare diff of + and - lines). */
+  diff?: string;
 }
 
 export interface ScaffoldSceneResult {
@@ -413,6 +416,28 @@ export function runScaffoldScene(
     }
   }
 
+  if (template === "code-diff") {
+    const given = input.diff;
+    const parsed = parseUnifiedDiff(given ?? PLACEHOLDER_DIFF);
+    if (given !== undefined && parsed.added + parsed.removed === 0) {
+      throw new Error(
+        "diff has no added or removed lines. Pass a unified diff (git diff output, with @@ hunk headers) or a bare diff whose changed lines start with + or -.",
+      );
+    }
+    // A line wider than the panel is cut: roughly 0.6em a character, less the gutter and the sign.
+    const stageW = ctx.stageWidth ?? 1920;
+    const panelW = Math.min(1200, Math.round(stageW * 0.8125));
+    const maxChars = Math.floor((panelW - 22 * 2.4 - 22 * 1.1 - 40) / (22 * 0.6));
+    const diff = diffForScene(parsed, maxChars);
+    ctx.codeDiff = { diff, source: given === undefined ? "placeholder" : "input" };
+    notes.push(
+      given === undefined
+        ? "No diff given, so the scene shows a small placeholder diff. Pass diff (a unified diff), then re-run scaffold_scene with overwrite: true."
+        : `Diff read: ${diff.title}, +${diff.added} -${diff.removed}, ${diff.lines.length} line(s) shown.`,
+    );
+    if (diff.hidden > 0) notes.push(`The diff has ${diff.hidden + diff.lines.length} lines; only the first ${MAX_DIFF_LINES} are kept and the panel scrolls through them. Trim the diff to what the beat is about.`);
+  }
+
   const source = renderTemplate(template, ctx, input.kind);
 
   if (!input.dryRun) {
@@ -448,7 +473,8 @@ export function registerScaffoldScene(server: McpServer): void {
         "of beats.json and use its own description, narration and duration. The rest of this description " +
         "covers \"template\" mode specifically. Pick the shape with `template`, or let it choose from the " +
         "capture method and what the beat's description talks about. Templates: browser-capture and " +
-        "recording (for real captures), terminal, split-panel, checklist, stat, code, comparison, before-after " +
+        "recording (for real captures), terminal, split-panel, checklist, stat, code, code-diff (a unified diff, from the " +
+        "diff input, with added and removed lines tinted), comparison, before-after " +
         "(two captures of one screen, wiped or side by side), cta, " +
         "title. For real-screenshot beats " +
         "the frame is sized from the actual PNG on disk rather than guessed, so the page is not letterboxed. " +
@@ -480,6 +506,7 @@ export function registerScaffoldScene(server: McpServer): void {
             "checklist",
             "stat",
             "code",
+            "code-diff",
             "comparison",
             "before-after",
             "cta",
@@ -498,6 +525,10 @@ export function registerScaffoldScene(server: McpServer): void {
           })
           .optional()
           .describe("changelog-list only: { version, date?, items: [\"text\" | { text, kind }] }, kind being added, changed, fixed, removed, deprecated or security."),
+        diff: z
+          .string()
+          .optional()
+          .describe("code-diff only: a unified diff (git diff output, or a bare diff of + and - lines). Added and removed lines are tinted in the success and danger tokens."),
       },
     },
     async (input) => runTool("scaffold_scene", () => runScaffoldScene(input)),

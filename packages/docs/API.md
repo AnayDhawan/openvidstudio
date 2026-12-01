@@ -298,6 +298,7 @@ default because a blip every few frames sounds like a ticking clock under a titl
 | `fontSize` | `number` | `34` |
 | `position` | `"bottom" \| "top" \| "left" \| "right" \| "auto"` | `"bottom"` |
 | `avoid` | `{ x, y, width, height }` | |
+| `lang` | `string` | from the text |
 
 Sits 84px from the chosen edge. Put it in `overlay`, not `children`. Vary `position` from scene to
 scene; the same spot in every scene covers the same part of the product every time.
@@ -308,6 +309,14 @@ scene; the same spot in every scene covers the same part of the product every ti
 - The reveal is always finished within 8 frames of `at`, however many words there are: the
   per-word stagger shrinks as the caption grows (2 frames for short ones), so no frame a reviewer
   lands on shows a half-typed line.
+- Scripts written without spaces (Chinese, Japanese, Thai, Lao, Khmer, Burmese) are cut into words by the browser's
+  segmenter and revealed unit by unit, instead of arriving as one block. Punctuation that cannot start a line (`，。、！？」`)
+  stays with the unit before it, and an opening bracket or quote stays with the unit after it, so a break never strands
+  one. Text with spaces splits on spaces as it always did, and its render is unchanged. `lang` (`ja`, `zh-Hans`, `zh-Hant`,
+  `ko`, `hi`) says which CJK fonts come first, which matters because Chinese and Japanese draw many of the same
+  characters differently; left out, kana gives `ja`, Hangul gives `ko`, and Chinese should pass it. The font stack names a
+  CJK and a Devanagari font for macOS, Windows and Linux by name, and the machine still has to have one installed:
+  see [NARRATION.md](NARRATION.md#captions-in-each-script).
 - The card is at most `min(1400, 0.9 * composition width)` wide, so it fits a 1080 wide
   vertical frame. `"left"` and `"right"` use a column of `min(640, 0.34 * width)`.
 - `captionLayout(position, avoid, width, height, fontSize)` returns `{ side, maxWidth }`, the

@@ -44,6 +44,7 @@ const BEATS = [
   { id: "compare-demo", kind: "dom-demo", template: "comparison" },
   { id: "ba-demo", kind: "dom-demo", template: "before-after" },
   { id: "cta-demo", kind: "dom-demo", template: "cta" },
+  { id: "log-demo", kind: "dom-demo", template: "changelog-list" },
   { id: "title-demo", kind: "dom-demo", template: "title" },
   { id: "start-demo", kind: "dom-demo", mode: "starter" },
 ];

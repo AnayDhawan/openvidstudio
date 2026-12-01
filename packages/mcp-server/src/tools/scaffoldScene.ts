@@ -16,6 +16,7 @@ import { castToSteps, serializeSteps, type TerminalCastLike } from "../scenes/ca
 import { probeVideoDurationFrames } from "../scenes/videoDuration";
 import { readCursorPoints } from "../scenes/cursorPoints";
 import { detectRepoInfo } from "../scenes/repoInfo";
+import { findChangelog, CHANGE_KINDS, MAX_CHANGELOG_ITEMS } from "../scenes/changelogInfo";
 import { loadConfig } from "../config";
 
 export type { SceneKind };
@@ -44,6 +45,11 @@ export interface ScaffoldSceneInput {
   mode?: ScaffoldSceneMode;
   /** Return the generated source without writing a scene file. */
   dryRun?: boolean;
+  /**
+   * For the changelog-list template: the release to show, as JSON. Without it the scene reads
+   * src/videos/<video>/changelog.json, then the newest release in the project's CHANGELOG.md.
+   */
+  changelog?: { version: string; date?: string; items: (string | { text: string; kind?: (typeof CHANGE_KINDS)[number] })[] };
 }
 
 export interface ScaffoldSceneResult {
@@ -386,6 +392,27 @@ export function runScaffoldScene(
     notes.push(`Shown as a ${variant}${variant === "wipe" ? "" : " (side by side)"}. Change MODE at the top of the scene to switch.`);
   }
 
+  if (template === "changelog-list") {
+    const found = findChangelog(projectRoot, input.videoName, input.changelog);
+    ctx.changelog = found;
+    const shown = Math.min(found.data.items.length, MAX_CHANGELOG_ITEMS);
+    notes.push(
+      found.source === "placeholder"
+        ? `No release given, and no src/videos/${input.videoName}/changelog.json or CHANGELOG.md with a release, so the scene shows placeholders. Pass changelog: { version, items }, then re-run with overwrite: true.`
+        : `Release v${found.data.version} from ${found.source === "input" ? "the changelog input" : found.source}: ${shown} of ${found.data.items.length} item(s) shown.`,
+    );
+    if (found.data.items.length > MAX_CHANGELOG_ITEMS) {
+      notes.push(`Only the first ${MAX_CHANGELOG_ITEMS} items fit a beat; the scene ends with "and ${found.data.items.length - MAX_CHANGELOG_ITEMS} more". Pick the ones that matter.`);
+    }
+    // The same reading budget validate_beats uses for on-screen text: 3.5 words a second plus 0.8s.
+    const words = found.data.items.slice(0, MAX_CHANGELOG_ITEMS).reduce((n, i) => n + i.text.split(/\s+/).length, 0);
+    const need = words / 3.5 + 0.8;
+    const have = ctx.durationFrames / fps;
+    if (need > have) {
+      notes.push(`The ${words} words on screen need about ${need.toFixed(1)}s to read and the beat is ${have.toFixed(1)}s. Lengthen the beat or cut items.`);
+    }
+  }
+
   const source = renderTemplate(template, ctx, input.kind);
 
   if (!input.dryRun) {
@@ -456,12 +483,21 @@ export function registerScaffoldScene(server: McpServer): void {
             "comparison",
             "before-after",
             "cta",
+            "changelog-list",
             "title",
             "terminal-cast",
             "existing-asset",
           ])
           .optional(),
         dryRun: z.boolean().optional().describe("Return generated source without writing a file."),
+        changelog: z
+          .object({
+            version: z.string().min(1),
+            date: z.string().optional(),
+            items: z.array(z.union([z.string(), z.object({ text: z.string(), kind: z.enum(["added", "changed", "fixed", "removed", "deprecated", "security"]).optional() })])).min(1),
+          })
+          .optional()
+          .describe("changelog-list only: { version, date?, items: [\"text\" | { text, kind }] }, kind being added, changed, fixed, removed, deprecated or security."),
       },
     },
     async (input) => runTool("scaffold_scene", () => runScaffoldScene(input)),

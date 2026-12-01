@@ -23,6 +23,8 @@
  * 2. Real captures get their frame size from the file on disk, not from a guess.
  */
 
+import { MAX_CHANGELOG_ITEMS, type ChangelogData, type ChangelogSource } from "./changelogInfo";
+
 export type SceneKind =
   | "real-screenshot"
   | "real-recording"
@@ -42,6 +44,7 @@ export type TemplateName =
   | "comparison"
   | "before-after"
   | "cta"
+  | "changelog-list"
   | "title"
   | "terminal-cast"
   | "existing-asset";
@@ -118,6 +121,11 @@ export interface SceneContext {
     after?: { staticPath: string; width: number; height: number };
     variant: "wipe" | "split";
   };
+  /**
+   * For the changelog-list template: the release to show (a version, its date and what changed), and where it came
+   * from: the changelog input, a changelog.json beside the video, the newest release in CHANGELOG.md, or placeholders.
+   */
+  changelog?: { data: ChangelogData; source: ChangelogSource };
 }
 
 /** The 1920x1080 stage every template was first laid out for. */
@@ -943,6 +951,110 @@ export const ${ctx.componentName}: React.FC = () => {
 `;
 }
 
+/**
+ * A "what's new" beat: a version and the lines of what changed, revealed one by one.
+ *
+ * The release is baked into the scene as a literal object (RELEASE) from structured input, the way cta bakes in the
+ * repo: no fetch and no delayRender at render time, and the file is a pure function of its constants. Edit RELEASE to
+ * change the copy. Each line carries a tag (added, changed, fixed...) in the token colours. More lines than fit in a
+ * beat are cut to the first few with an "and N more" line, because a list nobody can read in the time is not "what's
+ * new", it is a wall of text.
+ */
+function changelogList(ctx: SceneContext): string {
+  const stage = stageOf(ctx);
+  const found = ctx.changelog ?? { data: { version: "1.0.0", items: [{ text: "Replace with the first change", kind: "added" as const }] }, source: "placeholder" as const };
+  const shown = found.data.items.slice(0, MAX_CHANGELOG_ITEMS);
+  const more = found.data.items.length - shown.length;
+  const release = { version: found.data.version, ...(found.data.date ? { date: found.data.date } : {}), items: shown, ...(more > 0 ? { more } : {}) };
+  const step = Math.max(8, Math.floor((ctx.durationFrames * 0.6) / Math.max(1, shown.length)));
+  const sourceNote =
+    found.source === "placeholder"
+      ? "No release was given and there is no changelog.json or CHANGELOG.md, so these are placeholders. Pass `changelog` to scaffold_scene, or put a changelog.json in the video folder."
+      : found.source === "input"
+        ? "From the changelog input."
+        : `From ${found.source}.`;
+  return `${HEADER(ctx.beatId, "changelog-list", ctx.description)}
+//
+// ${sourceNote}
+// Edit RELEASE to change the copy: a version, an optional date, and items of { text, kind } where kind is
+// added, changed, fixed, removed, deprecated or security. Re-run scaffold_scene with overwrite: true to refresh it.
+
+import React from "react";
+import { useCurrentFrame } from "remotion";
+import { CinematicScene, Layer, Pill, color, radius, panelShadow, monoStack, uiStack, tween, E } from "@openvidstudio/core";
+
+type Kind = "added" | "changed" | "fixed" | "removed" | "deprecated" | "security";
+
+const RELEASE: { version: string; date?: string; items: { text: string; kind?: Kind }[]; more?: number } = ${JSON.stringify(release, null, 2).replace(/\n/g, "\n")};
+
+const STEP = ${step};
+
+export const ${ctx.componentName}: React.FC = () => {
+  const frame = useCurrentFrame();
+  // Read now, not at module scope: extract_brand's palette is applied before a scene renders.
+  const tag: Record<Kind, string> = {
+    added: color.success,
+    changed: color.accent,
+    fixed: color.warn,
+    removed: color.danger,
+    deprecated: color.textSecondary,
+    security: color.danger,
+  };
+  return (
+    <CinematicScene
+${GENTLE_CAMERA(stage, ctx.durationFrames, 1.04, 1.12)}
+    >
+${SAFE_WRAP(stage, `          <div
+            style={{
+              width: ${fitW(stage, 1100)},
+              boxSizing: "border-box",
+              borderRadius: radius.window,
+              background: color.panel,
+              border: \`1px solid \${color.panelBorder}\`,
+              boxShadow: panelShadow(true),
+              padding: "40px 44px",
+              display: "flex",
+              flexDirection: "column",
+              gap: 26,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              <Pill color={color.accent} size={28}>{\`v\${RELEASE.version}\`}</Pill>
+              {RELEASE.date ? (
+                <span style={{ fontFamily: monoStack(), fontSize: 26, color: color.textSecondary }}>{RELEASE.date}</span>
+              ) : null}
+            </div>
+            {RELEASE.items.map((item, i) => {
+              const d = 14 + i * STEP;
+              const p = tween(frame, [d, d + 10], [0, 1], E.snap);
+              return (
+                <div
+                  key={i}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 22,
+                    clipPath: \`inset(0 \${(1 - p) * 100}% 0 0)\`,
+                    transform: \`translateY(\${(1 - p) * 14}px)\`,
+                  }}
+                >
+                  {item.kind ? (
+                    <Pill color={tag[item.kind]} size={22} style={{ minWidth: 118, justifyContent: "center" }}>{item.kind}</Pill>
+                  ) : null}
+                  <span style={{ fontFamily: uiStack(), fontSize: 34, lineHeight: 1.25, color: color.textPrimary }}>{item.text}</span>
+                </div>
+              );
+            })}
+            {RELEASE.more ? (
+              <span style={{ fontFamily: monoStack(), fontSize: 26, color: color.textSecondary }}>{\`and \${RELEASE.more} more\`}</span>
+            ) : null}
+          </div>`)}
+    </CinematicScene>
+  );
+};
+`;
+}
+
 function title(ctx: SceneContext): string {
   const stage = stageOf(ctx);
   return `${HEADER(ctx.beatId, "title", ctx.description)}
@@ -978,6 +1090,7 @@ const KEYWORDS: [RegExp, TemplateName][] = [
   [/\bconfig|json|code panel|snippet|mcp\.json|package\.json\b/i, "code"],
   [/\bbefore\b.*\bafter\b|\bbefore\/after\b|\bwipe\b|\bredesign|\bold (ui|design|version)\b/i, "before-after"],
   [/\bversus|vs\.?\b|compare|comparison|two (options|panels|tiers)|either\b/i, "comparison"],
+  [/\bchangelog|release notes|what'?s new|new in v?\d|changes in v?\d/i, "changelog-list"],
   [/\bcta|call to action|repo|github|star\b/i, "cta"],
   [/\bstat|number|percent|count|figure|\$\d/i, "stat"],
   [/\bpanel|split|beside|alongside|left|right\b/i, "split-panel"],
@@ -1025,6 +1138,8 @@ export function renderTemplate(
       return beforeAfter(ctx);
     case "cta":
       return cta(ctx);
+    case "changelog-list":
+      return changelogList(ctx);
     case "title":
     default:
       return title(ctx);

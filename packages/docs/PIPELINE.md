@@ -116,6 +116,14 @@ One file per beat. **How a scene gets written depends on the creative level in t
   after", "wipe" or "redesign" picks the template.
 - Either way the scene passes STYLE.md's hard rules, and any number it shows comes from
   `facts.json` (see Run records and facts below) or a capture, never from memory.
+- **A "what's new" beat: the `changelog-list` template.** It reveals the lines of one release, a version and
+  its items, one by one, with a tag per line (added, changed, fixed, removed). The release is JSON: pass
+  `changelog: { version, date?, items: ["text" | { text, kind }] }` to `scaffold_scene`, or leave it out and the
+  scene reads `src/videos/<video>/changelog.json`, then the newest release in the project's `CHANGELOG.md`
+  (a bold lead is the headline, the `###` heading is the kind), then falls back to labelled placeholders. It is
+  baked into the scene as a `RELEASE` literal you can edit. Six lines is the most that fits a beat, so a longer
+  list ends in "and N more", and the scaffold notes warn when the words on screen need longer to read than the
+  beat lasts. A description with "what's new", "release notes" or "changelog" picks it.
 - Bespoke scenes live anywhere under the video folder; point the beat at the file with
   `scene: "./scenes/Whatever.tsx"` and `stitch_composition` wires it.
 

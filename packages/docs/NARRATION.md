@@ -290,13 +290,24 @@ choosing, and the speakers were not compared by ear.
 sampling is random by default, so lines can sound like different speakers. Set one of these for a
 single narrator:
 
-- `refAudio` clones a voice from a clip. Use an absolute path to a 3 to 10 second clip in the same
+- `refAudio` clones a voice from a clip (read the consent note below first). Use an absolute path to a 3 to 10 second clip in the same
   language as the lines (a clip in another language gives the lines that language's accent). Give
   `refText`, the clip's transcript, to skip the automatic transcription, which loads a second model.
   With a clip, every language in `languages` is the same voice.
 - `instruct` describes a voice with no clip, for example `"female, low pitch, british accent"`. Voice
   design is trained on Chinese and English; other languages can be unstable. If both are given and
   they disagree, the model follows the clip.
+
+**Consent: only clone a voice you have the right to use.** `refAudio` makes every line sound like the person in the
+clip. Use your own voice, or one whose owner has agreed to it being cloned for this video. A clone of someone who has
+not agreed can mislead the people who hear it and is restricted or unlawful in some places, whatever the engine allows.
+The clip stays on your machine, because omnivoice is local, but the cloned narration ships inside the video.
+
+`generate_narration` checks the clip before anything runs: `refAudio` must be an **absolute path to a file that exists on
+this machine**. A URL (`http://`, `https://`, `file://` and the rest) is refused, because the tool never downloads a clip,
+and so are a relative path (the launcher does not run from your project, so it would not find the file you meant) and a
+network share. Each refusal says what to pass instead, and nothing has been created or run by then. This is a guard
+against a mistake, not a check that you have permission: that is yours to make.
 
 **No word timings.** OmniVoice gives no word boundaries, so no `.words.json` files are written and
 `wordTimings` says so. See Word timings below.

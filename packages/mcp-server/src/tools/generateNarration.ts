@@ -65,7 +65,11 @@ export interface GenerateNarrationInput {
    * to exactly the audience it was made for.
    */
   requireTranslations?: boolean;
-  /** omnivoice only: a reference clip to clone, so every language is the same voice. */
+  /**
+   * omnivoice only: a reference clip to clone, so every language is the same voice. An absolute path to a local
+   * file that exists; a URL, a relative path and a network share are refused. Only clone a voice you have the
+   * right to use.
+   */
   refAudio?: string;
   refText?: string;
   /** omnivoice only: voice design, when there is no clip to clone. */
@@ -240,6 +244,40 @@ function runOmnivoice(args: string[]): SpawnSyncReturns<string> {
   return r;
 }
 
+/**
+ * Checks `refAudio` before anything runs. A reference clip is the voice every line will be cloned from, so it has
+ * to be a file on this machine that the caller named exactly: an absolute path to a file that exists. A URL is
+ * refused (this tool never downloads a clip, and a clone of a voice fetched from somewhere is the case the
+ * consent note exists for), and so is a network share, since the clip is meant to stay local. Throws with what
+ * is wrong and what to pass instead.
+ */
+export function assertRefAudio(refAudio: string): void {
+  const shown = refAudio.length > 120 ? `${refAudio.slice(0, 117)}...` : refAudio;
+  if (refAudio.trim().length === 0) throw new Error("refAudio is empty. Pass the absolute path of a local audio clip, or leave it out.");
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(refAudio.trim())) {
+    throw new Error(
+      `refAudio must be a local file, not a URL ("${shown}"). generate_narration never downloads a reference clip: save it to ` +
+        `disk yourself, check you have the right to clone that voice, and pass its absolute path.`,
+    );
+  }
+  if (/^(\\\\|\/\/)/.test(refAudio.trim())) {
+    throw new Error(`refAudio must be a file on this machine, not a network path ("${shown}"). Copy the clip locally and pass that path.`);
+  }
+  if (!path.isAbsolute(refAudio)) {
+    throw new Error(
+      `refAudio must be an absolute path ("${shown}" is relative). omnivoice-infer runs from its own working directory, ` +
+        `so a relative path would not point at the file you meant. Pass the full path.`,
+    );
+  }
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(refAudio);
+  } catch {
+    throw new Error(`refAudio does not exist: ${refAudio}. Pass the absolute path of an existing audio clip.`);
+  }
+  if (!stat.isFile()) throw new Error(`refAudio is not a file: ${refAudio}. Pass the path of the audio clip itself.`);
+}
+
 export function omnivoiceArgs(opts: OmnivoiceOptions & { voice: string; text: string; out: string }): string[] {
   const args = ["--model", opts.voice, "--text", opts.text, "--output", omnivoiceWavPath(opts.out)];
   if (opts.refAudio) args.push("--ref_audio", opts.refAudio);
@@ -390,6 +428,8 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
   const videoName = sanitizeSegment(input.videoName, "videoName");
   const projectRoot = resolveProjectRoot(input.projectRoot);
   const engine: NarrationEngine = input.engine ?? "edge-tts";
+  // Before anything is created or run: a bad clip path should cost nothing.
+  if (engine === "omnivoice" && input.refAudio !== undefined) assertRefAudio(input.refAudio);
   const pad = input.padSeconds ?? 0.45;
   const baseLanguage = sanitizeLanguage(input.baseLanguage ?? "en");
   const languages = (input.languages?.length ? input.languages : [baseLanguage]).map(sanitizeLanguage);
@@ -572,7 +612,7 @@ export function registerGenerateNarration(server: McpServer): void {
         "rather than stretching it into something processed, because the real fix is the script or the beat " +
         "duration. Reports which beats got audio, which were skipped as already present, and which are still " +
         "missing, so a partially generated narration cannot slip through and render silent. Resumable: pass " +
-        "overwrite to redo clips that already exist. With edge-tts it also writes public/audio/vo/<beatId>.words.json, [{ word, startMs, endMs }] per beat, timed to the clip as written (scaled by the same stretch), which stitch_composition copies next to the composition for useNarrationWords(beatId); other engines write no timings and the result says so (wordTimings). Pass languages to ship the same manifest in several at once: the base language keeps writing to public/audio/vo/<beatId>.mp3 and every other language gets public/audio/vo/<lang>/<beatId>.mp3, read from each beat's voTranslations. Translated lines live in the manifest rather than being produced here, because a translation is content and goes through the same approval the original script did. The omnivoice engine covers 600+ languages zero-shot and, given a reference clip, uses one cloned voice across all of them, which is the difference between a translated video and a dubbed one. Only the audio changes per language, though: captions are baked from the base-language vo, so every language cut shows the base-language caption (a project whose base language is that language gets captions in that language). requireTranslations fails up front on a missing line rather than shipping a cut that is narrated in one language and silent in another.",
+        "overwrite to redo clips that already exist. With edge-tts it also writes public/audio/vo/<beatId>.words.json, [{ word, startMs, endMs }] per beat, timed to the clip as written (scaled by the same stretch), which stitch_composition copies next to the composition for useNarrationWords(beatId); other engines write no timings and the result says so (wordTimings). Pass languages to ship the same manifest in several at once: the base language keeps writing to public/audio/vo/<beatId>.mp3 and every other language gets public/audio/vo/<lang>/<beatId>.mp3, read from each beat's voTranslations. Translated lines live in the manifest rather than being produced here, because a translation is content and goes through the same approval the original script did. The omnivoice engine covers 600+ languages zero-shot and, given a reference clip (refAudio, an absolute path to a local file), uses one cloned voice across all of them, which is the difference between a translated video and a dubbed one. Only clone a voice you have the right to use: your own, or one whose owner has agreed to it. Only the audio changes per language, though: captions are baked from the base-language vo, so every language cut shows the base-language caption (a project whose base language is that language gets captions in that language). requireTranslations fails up front on a missing line rather than shipping a cut that is narrated in one language and silent in another.",
       inputSchema: {
         projectRoot: z.string().optional(),
         videoName: z.string().min(1),
@@ -585,7 +625,13 @@ export function registerGenerateNarration(server: McpServer): void {
         baseLanguage: z.string().optional().describe("The language `vo` is written in. Defaults to en."),
         voices: z.record(z.string(), z.string()).optional(),
         requireTranslations: z.boolean().optional(),
-        refAudio: z.string().optional().describe("omnivoice only: a clip to clone, so every language is one voice."),
+        refAudio: z
+          .string()
+          .optional()
+          .describe(
+            "omnivoice only: the absolute path of a local audio clip to clone, so every language is one voice. A URL or " +
+              "a relative path is refused. Only clone a voice you have the right to use: your own, or one whose owner has agreed.",
+          ),
         refText: z.string().optional(),
         instruct: z.string().optional().describe("omnivoice only: voice design, when there is no clip to clone."),
       },

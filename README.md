@@ -169,7 +169,9 @@ The default narration engine, `edge-tts`, sends the narration text to Microsoft'
 `omnivoice` engine keeps the text on your machine, but only when `generate_narration` is called with
 `engine: "omnivoice"`. It does not read `narration.engine` or `narration.voice` from
 `openvidstudio.config.json` (`init_project` writes both there), so editing the config does not switch the
-engine. See [NARRATION.md](packages/docs/NARRATION.md).
+engine. OmniVoice can also clone a voice from a reference clip (`refAudio`, an absolute path to a local file; a URL
+is refused). **Only clone a voice you have the right to use**: your own, or one whose owner has agreed. See
+[NARRATION.md](packages/docs/NARRATION.md#omnivoice-local) for the consent note.
 
 ```bash
 # Windows. Reopen the terminal after installing ffmpeg, winget only puts it on PATH for new shells.

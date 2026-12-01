@@ -23,6 +23,8 @@
  * 2. Real captures get their frame size from the file on disk, not from a guess.
  */
 
+import type { DiffForScene } from "./diffInfo";
+
 export type SceneKind =
   | "real-screenshot"
   | "real-recording"
@@ -39,6 +41,7 @@ export type TemplateName =
   | "checklist"
   | "stat"
   | "code"
+  | "code-diff"
   | "comparison"
   | "cta"
   | "title"
@@ -105,6 +108,11 @@ export interface SceneContext {
    * ships "your-org"/"your-repo" placeholders for a project that has a real remote.
    */
   repo?: { owner: string; name: string; license?: string; language?: string; isFallback: boolean };
+  /**
+   * For the code-diff template: a unified diff read, capped and fitted to the panel (see diffInfo.ts), and where it came
+   * from. With no diff the scene shows a small placeholder one.
+   */
+  codeDiff?: { diff: DiffForScene; source: "input" | "placeholder" };
 }
 
 /** The 1920x1080 stage every template was first laid out for. */
@@ -717,6 +725,75 @@ ${SAFE_WRAP(stage, `          <CodePanel
 `;
 }
 
+/**
+ * A unified diff with its changed lines highlighted, in the code panel the code template uses.
+ *
+ * Added lines are tinted in the success token with a +, removed lines in the danger token with a -, and unchanged lines are
+ * left plain, so the change reads at a glance. The panel is core's CodePanel, given `marks`, so the look follows the
+ * brand and nothing here is a literal colour. A diff longer than the panel scrolls through, on the beat's own timing; a
+ * line wider than the panel is cut with an ellipsis, because a clipped line reads as a bug. In a portrait frame the panel
+ * is as wide as the safe box and much taller, so a diff that would be cramped side by side has room.
+ */
+function codeDiff(ctx: SceneContext): string {
+  const stage = stageOf(ctx);
+  const d = ctx.codeDiff?.diff;
+  const fontSize = 22;
+  const width = fitW(stage, 1200);
+  const height = stage.portrait ? 1000 : 560;
+  const lineH = fontSize * 1.65;
+  // The code body's height: the panel minus the 48px title bar, with a 0.7em pad above and below.
+  const bodyH = height - 48 - fontSize * 0.7 * 2;
+  const visible = Math.max(1, Math.floor(bodyH / lineH));
+  const total = d?.lines.length ?? 0;
+  const overflow = Math.max(0, total - visible);
+  const maxScroll = Math.round(overflow * lineH + (overflow > 0 ? fontSize * 0.7 : 0));
+  const start = Math.round(ctx.durationFrames * 0.25);
+  const end = Math.round(ctx.durationFrames * 0.85);
+  const lines = (d?.lines ?? []).map((l) => [{ t: l.text, c: l.kind === "hunk" || l.kind === "file" ? "cm" : "plain" }]);
+  const marks = (d?.lines ?? []).map((l) => (l.kind === "add" ? "add" : l.kind === "remove" ? "remove" : null));
+  const stats = d ? `+${d.added} -${d.removed}` : "";
+  const title = d ? `${d.title}   ${stats}` : "diff";
+  const lit = (v: unknown) => JSON.stringify(v);
+  const more = d && d.hidden > 0 ? `\n// ${d.hidden} more line(s) of the diff were cut: the first 60 are shown.` : "";
+  return `${HEADER(ctx.beatId, "code-diff", ctx.description)}
+//
+// ${ctx.codeDiff?.source === "input" ? "From the diff input" : "No diff was given, so this shows a placeholder one. Pass `diff` (a unified diff) to scaffold_scene"}; edit LINES and MARKS to change it, or re-run scaffold_scene with overwrite: true.
+// A + line is tinted in the success token, a - line in the danger token; the rest are unchanged context.${more}
+
+import React from "react";
+import { useCurrentFrame } from "remotion";
+import { CinematicScene, Layer, CodePanel, tween, E } from "@openvidstudio/core";
+import type { CodeLine, DiffMark } from "@openvidstudio/core";
+
+const LINES: CodeLine[] = ${lit(lines)};
+
+const MARKS: (DiffMark | null)[] = ${lit(marks)};
+
+// ${visible} lines fit the panel. A longer diff scrolls through, from ${start} to ${end}.
+const MAX_SCROLL = ${maxScroll};
+
+export const ${ctx.componentName}: React.FC = () => {
+  const frame = useCurrentFrame();
+  const scroll = MAX_SCROLL > 0 ? tween(frame, [${start}, ${end}], [0, MAX_SCROLL], E.cinematic) : 0;
+  return (
+    <CinematicScene
+${GENTLE_CAMERA(stage, ctx.durationFrames)}
+    >
+${SAFE_WRAP(stage, `          <CodePanel
+            title=${lit(title)}
+            width={${width}}
+            height={${height}}
+            fontSize={${fontSize}}
+            lines={LINES}
+            marks={MARKS}
+            scroll={scroll}
+          />`)}
+    </CinematicScene>
+  );
+};
+`;
+}
+
 function comparison(ctx: SceneContext): string {
   const stage = stageOf(ctx);
   return `${HEADER(ctx.beatId, "comparison", ctx.description)}
@@ -826,6 +903,7 @@ ${SAFE_WRAP(stage, `          <div style={{ display: "flex", flexDirection: "col
 const KEYWORDS: [RegExp, TemplateName][] = [
   [/\bterminal|command|shell|cli\b|npm |npx |install|clone|build\b/i, "terminal"],
   [/\bchecklist|requirement|prereq|steps?\b|tick|verify\b/i, "checklist"],
+  [/\bdiff\b|\bpatch\b|pull request|code change/i, "code-diff"],
   [/\bconfig|json|code panel|snippet|mcp\.json|package\.json\b/i, "code"],
   [/\bversus|vs\.?\b|compare|comparison|two (options|panels|tiers)|either\b/i, "comparison"],
   [/\bcta|call to action|repo|github|star\b/i, "cta"],
@@ -869,6 +947,8 @@ export function renderTemplate(
       return stat(ctx);
     case "code":
       return code(ctx);
+    case "code-diff":
+      return codeDiff(ctx);
     case "comparison":
       return comparison(ctx);
     case "cta":

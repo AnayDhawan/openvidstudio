@@ -345,6 +345,7 @@ page, which STYLE.md's provenance rule forbids.
 | `fontSize` | `number` | `22` |
 | `scroll` | `number` | `0` | px translateY, drive with a tween |
 | `highlight` | `number[]` | `[]` | 0-based line indexes |
+| `marks` | `("add" \| "remove" \| null)[]` | | Per line, for a diff: `"add"` tints the row in the `success` token and shows a `+`, `"remove"` the `danger` token and a `-`. A panel with no `marks` draws exactly as before. In diff mode the line numbers and `cm` tokens use the `textSecondary` token so they stay readable |
 
 ```ts
 type Token = { t: string; c?: "kw" | "str" | "fn" | "cm" | "num" | "plain" };
@@ -357,6 +358,10 @@ lines={[
   [{ t: '  "name"', c: "str" }, { t: ": ", c: "plain" }, { t: '"value"', c: "str" }],
 ]}
 ```
+
+A diff is a `CodePanel` with `marks`. `scaffold_scene`'s `code-diff` template builds one from a unified diff:
+
+![CodePanel with marks: a diff where two removed lines are tinted red with a minus and three added lines are tinted green with a plus](img/api/codepanel-diff.png)
 
 ### `ChecklistPanel`
 

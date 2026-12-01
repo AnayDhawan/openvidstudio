@@ -89,7 +89,7 @@ export type { TermLine, TermStep } from "./TerminalReplay";
 
 // Code panel
 export { CodePanel } from "./CodePanel";
-export type { Token, CodeLine } from "./CodePanel";
+export type { Token, CodeLine, DiffMark } from "./CodePanel";
 
 // Checklist panel
 export { ChecklistPanel } from "./ChecklistPanel";

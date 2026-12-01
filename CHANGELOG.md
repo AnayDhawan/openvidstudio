@@ -29,6 +29,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The `render_video` brand-lock refusal and description cover a live site (#183).** The refusal used to send every project to `extract_brand` on its own folder; it now names the repo being filmed and says to pass `skipBrandLock: true` when filming a live site or a product with no repo to read.
 
 - **The Claude plugin now pins server 2.0.0 and is version 1.2.0.** 2.0.0 is on npm, so a new plugin install runs a server without the removed Supernova tools, and the plugin no longer ships the `supernova` skill. The `mcp-server` build now starts from an empty `dist/`, because the 2.0.0 package still carried compiled files of the removed tools.
+- **Each narration engine sits behind one small interface (#196).** `generateNarration.ts` had a `synthesize(engine, ...)` that switched on `edge-tts`, `say`, `espeak` and `omnivoice`. Each is now a `TtsBackend` (`id`, `defaultVoice`, `synthesize`, `wordTimings`) in one lookup table, with the retry loop and the check that rejects a clip that does not decode shared by all of them. `registerTtsBackend` adds a fifth, whose id is then a valid `engine` for `runGenerateNarration`. No change for the four engines: the existing narration tests pass unchanged, and a stub backend in `tts-backend.test.mjs` runs through the loop and the whole pipeline.
 
 ### Fixed
 

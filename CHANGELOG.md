@@ -29,6 +29,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The `render_video` brand-lock refusal and description cover a live site (#183).** The refusal used to send every project to `extract_brand` on its own folder; it now names the repo being filmed and says to pass `skipBrandLock: true` when filming a live site or a product with no repo to read.
 
 - **The Claude plugin now pins server 2.0.0 and is version 1.2.0.** 2.0.0 is on npm, so a new plugin install runs a server without the removed Supernova tools, and the plugin no longer ships the `supernova` skill. The `mcp-server` build now starts from an empty `dist/`, because the 2.0.0 package still carried compiled files of the removed tools.
+- **NARRATION.md compares edge-tts and OmniVoice (#199).** One table on network use, languages, setup cost, speed, voice cloning and word timings, keeping the line that edge-tts sends the narration text to Microsoft's speech service. The README's engine paragraph links to it, and a test checks the anchor and that every figure matches the OmniVoice section and the code.
 
 ### Fixed
 

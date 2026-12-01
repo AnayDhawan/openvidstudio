@@ -7,6 +7,8 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 
 - **`capture_screenshot` takes `viewports`, several viewports in one call (#210).** Preset names (`desktop`, `laptop`, `tablet`, `phone`) or `{ name?, width, height, deviceScaleFactor? }`. Each viewport gets its own browser context, so its own device pixel ratio, and its own file `<beatId>-<name>.png`. Duplicate names and bad requests fail before a browser opens. CAPTURE.md has the presets.

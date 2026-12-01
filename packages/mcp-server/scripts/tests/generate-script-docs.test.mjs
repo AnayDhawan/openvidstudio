@@ -232,4 +232,53 @@ console.log("\n== the skills give the same narration order as AGENTS.md (#183) =
   check("the director gates section no longer runs generate_narration", !/generate_narration/.test(director.slice(gatesAt, director.indexOf("## 11."))));
 }
 
+console.log("\n== the per-level defaults in the docs are the code's table (#189) ==");
+{
+  const { LEVEL_SCRIPT_DEFAULTS } = require(path.join(distDir, "tools", "generateScript.js"));
+  const levels = ["literal", "mid", "peak"];
+
+  // The rows of the table whose header starts with "| Level |", keyed by level, as the cells after the level.
+  const levelTable = (text) => {
+    const lines = text.split("\n");
+    const at = lines.findIndex((l) => /^\| Level \|/.test(l));
+    if (at < 0) return null;
+    const rows = {};
+    for (const line of lines.slice(at + 2)) {
+      if (!line.startsWith("|")) break;
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      const level = /^`([a-z]+)`$/.exec(cells[0])?.[1];
+      if (level) rows[level] = cells.slice(1);
+    }
+    return rows;
+  };
+  // One row against the constant: the arc is the first code span of the cell, the overrides cell is a word.
+  const agrees = (rows, level, withReview) => {
+    const want = LEVEL_SCRIPT_DEFAULTS[level];
+    const cells = rows?.[level];
+    if (!cells) return false;
+    const arc = /^`([a-z]+)`/.exec(cells[0])?.[1];
+    const overrides = { allowed: true, refused: false }[cells[1]];
+    return arc === want.arc && overrides === want.allowVisualOverrides && (!withReview || cells[2] === want.review);
+  };
+  const hasExactly = (rows) => rows !== null && Object.keys(rows).sort().join(",") === levels.join(",");
+
+  const planningRows = levelTable(planning);
+  const creative = readDoc("CREATIVE.md");
+  const creativeRows = levelTable(creative);
+  check("PLANNING.md has the level table with exactly the three levels", hasExactly(planningRows));
+  check("PLANNING.md's arc and draft.visuals columns match LEVEL_SCRIPT_DEFAULTS for every level", levels.every((l) => agrees(planningRows, l, false)));
+  check("CREATIVE.md has the level table with exactly the three levels", hasExactly(creativeRows));
+  check("CREATIVE.md's arc, draft.visuals and review columns match LEVEL_SCRIPT_DEFAULTS for every level", levels.every((l) => agrees(creativeRows, l, true)));
+  check("CREATIVE.md's intro points at that table", /section 11/i.test(flat(creative.slice(0, creative.indexOf("## 1.")))));
+
+  // Controls that are meant to fail: a row that disagrees with the constant has to be caught, or the
+  // checks above could pass whatever the docs say.
+  const flipped = levelTable(creative.replace("| refused |", "| allowed |"));
+  check("control: flipping literal's refused to allowed in the doc is caught", creativeRows !== null && !agrees(flipped, "literal", true));
+  const reworded = levelTable(creative.replace(LEVEL_SCRIPT_DEFAULTS.mid.review, `${LEVEL_SCRIPT_DEFAULTS.mid.review} Also this.`));
+  check("control: a reworded review sentence is caught", creativeRows !== null && !agrees(reworded, "mid", true));
+  const swapped = levelTable(creative.replace("| `packed` |", "| `simple` |"));
+  check("control: a wrong arc in the doc is caught", creativeRows !== null && !agrees(swapped, "peak", true));
+}
+
 finish();

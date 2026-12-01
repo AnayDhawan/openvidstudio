@@ -21,6 +21,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - **The `generate_narration` and `stitch_composition` descriptions say captions stay in the base language (#182).** A caption is baked from the base-language `vo`, so every language cut shows the base-language caption and only the audio changes. NARRATION.md has said so since the render checks.
+- **CREATIVE.md lists what each creative level changes in `generate_script` (#189).** Section 11 gives the arc, the `draft.visuals` rule and the review sentence for `literal`, `mid` and `peak`, and a test fails when that table, or the one in PLANNING.md, stops matching `LEVEL_SCRIPT_DEFAULTS`.
 
 - **The AGENTS.md that `init_project` copies into a new project names `generate_script`, narration and `fit_beats` (#183).** Its order block still said `plan_beats` then `validate_beats` and had no narration step; it now runs `generate_narration`, `fit_beats` and a regenerate before the scenes are scaffolded, with `plan_beats` kept as the manual route.
 - **The openvidstudio and openvidstudio-director skills run narration and `fit_beats` before the scenes (#183).** `fit_beats` changes the beat durations a scaffolded scene bakes into its camera keyframes, so narration, `fit_beats` and a regenerate now come before scaffolding; every mirror and the plugin copy are synced.

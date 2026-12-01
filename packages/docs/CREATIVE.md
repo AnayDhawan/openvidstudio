@@ -6,7 +6,8 @@ what makes a launch video worth watching. It is a set of principles, not a templ
 made from it should not look alike.
 
 Everything here is a default for **peak** and **mid** creative levels. In **literal** mode the
-brief restates what the user asked for and adds nothing, so most of this does not apply.
+brief restates what the user asked for and adds nothing, so most of this does not apply. Section 11
+has the table of what `generate_script` does at each level.
 
 ## 1. Find the story in the repo
 
@@ -215,3 +216,25 @@ How to run a round:
 - Do not invent a feature, a number or a quote. A missing shot is better than a made-up one.
 - Stop when the rubric passes. Polish past that point costs time and rarely changes how the
   video is received.
+
+## 11. What each level changes in generate_script
+
+`generate_script` takes the creative level from its `creativeLevel` input, else `production.creativeLevel`
+in `openvidstudio.config.json`, else `mid`, and plans from that row:
+
+| Level | Arc planned | `draft.visuals` | What to check before approving |
+|---|---|---|---|
+| `literal` | `literal`, always | refused | Check that every beat shows a feature you named and nothing else, because this level adds no hook, problem or call to action of its own. |
+| `mid` | `simple` | allowed | Check the hook and the call to action, and any visual you overrode, because this level fills in strong defaults for everything else. |
+| `peak` | `packed` | allowed | Check that the dense hero beat states every claim once and that each demo backs one of them, because this level leaves the most open to change. |
+
+The table is the exported constant `LEVEL_SCRIPT_DEFAULTS` in
+`packages/mcp-server/src/tools/generateScript.ts`. `generate-script-docs.test.mjs` fails when this table, or
+the one in PLANNING.md section 4.10, stops matching it.
+
+- An `arc` input overrides the level's arc, except at `literal`, which always plans the literal arc and
+  adds a note saying the input was ignored.
+- The last column is the `review` sentence the tool adds to the result's `notes`. It is the part of the
+  approval gate that depends on the level: show it to the human along with the full `beatsJson`.
+- `draft.visuals` is refused at `literal`, an empty object included. At the other two levels it is
+  shallow-merged over each beat's default visual.

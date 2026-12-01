@@ -42,7 +42,8 @@ export type NarrationEngine = "edge-tts" | "say" | "espeak" | "omnivoice";
 export interface GenerateNarrationInput {
   projectRoot?: string;
   videoName: string;
-  engine?: NarrationEngine;
+  /** One of the built-in engines, or the id of a backend added with registerTtsBackend. */
+  engine?: NarrationEngine | (string & {});
   voice?: string;
   /** Seconds of silence left at the end of a beat so the cut does not clip the last word. */
   padSeconds?: number;
@@ -119,7 +120,7 @@ export interface LanguageReport {
 }
 
 export interface GenerateNarrationResult {
-  engine: NarrationEngine;
+  engine: NarrationEngine | (string & {});
   /** The base language's voice. Per-language voices are on each language report. */
   voice: string;
   /** The base language's clips, unchanged in meaning from before languages existed. */
@@ -136,15 +137,6 @@ export interface GenerateNarrationResult {
 /** Beyond this, a pitch-preserving stretch starts to sound processed. */
 export const TEMPO_FLOOR = 0.9;
 export const TEMPO_CEIL = 1.12;
-
-const DEFAULT_VOICE: Record<NarrationEngine, string> = {
-  "edge-tts": "en-US-AndrewNeural",
-  say: "Alex",
-  espeak: "en-us",
-  // omnivoice is zero-shot: the voice comes from a reference clip or a description, not
-  // from a catalogue of named voices, which is exactly why it can cover 600 languages.
-  omnivoice: "k2-fsa/OmniVoice",
-};
 
 interface BeatLike {
   id: string;
@@ -325,71 +317,182 @@ export function probeEdgeTts(): EdgeTtsProbe {
   }
 }
 
-function synthesize(
-  engine: NarrationEngine,
-  voice: string,
-  text: string,
-  out: string,
-  omni: OmnivoiceOptions = {},
-  wordsOut?: string,
-): { ok: boolean; error?: string; words?: NarrationWord[] } {
-  let lastError = "";
-  for (let attempt = 0; attempt < 3; attempt++) {
-    fs.rmSync(out, { force: true });
-    let r;
-    if (engine === "edge-tts" && wordsOut !== undefined && edgePythonInterpreter() !== null) {
+/**
+ * What a backend is asked for: say this text in this voice and leave an audio file at `out`. `language` is
+ * the tag of the cut being generated (`en`, `hi`), for a backend that picks a model by language. `wordsOut`
+ * is where a backend that knows word boundaries should write them.
+ */
+export interface SynthesisRequest {
+  text: string;
+  voice: string;
+  language?: string;
+  out: string;
+  wordsOut?: string;
+  omni?: OmnivoiceOptions;
+}
+
+/** What one attempt produced. The shared retry loop checks `out` itself, so a backend never validates audio. */
+export interface SynthesisAttempt {
+  /** The process that ran last (or a stand-in with `error` set). Its `error` and `stderr` explain a failure. */
+  run: Pick<SpawnSyncReturns<string>, "error" | "stderr" | "status">;
+  /** Word boundaries, when the backend produced them for this clip. */
+  words?: NarrationWord[];
+  /** An error from an earlier step of the same attempt, kept if the last step has nothing better to say. */
+  priorError?: string;
+}
+
+/**
+ * One text-to-speech engine. A backend is one small object: how to make a clip, what voice to use when none
+ * is given, and whether it can say where each word falls. The retry loop, the probe that rejects a truncated
+ * clip and the tempo fit are shared (synthesizeLine and runGenerateNarration), so a new engine is a drop-in:
+ * register an object and pass its id as `engine`.
+ */
+export interface TtsBackend {
+  readonly id: string;
+  /** The voice used when the call names none. */
+  readonly defaultVoice: string;
+  /** One try at producing `req.out`. Called up to three times for a line. */
+  synthesize(req: SynthesisRequest): SynthesisAttempt;
+  /** Whether this backend writes word timings, and a sentence about why not when it cannot. */
+  wordTimings(): { supported: boolean; note?: string };
+  /** Appended to a failure message, given the last error line. */
+  failureHint?(lastError: string): string;
+}
+
+const edgeTtsBackend: TtsBackend = {
+  id: "edge-tts",
+  defaultVoice: "en-US-AndrewNeural",
+  synthesize({ text, voice, out, wordsOut }) {
+    let priorError: string | undefined;
+    if (wordsOut !== undefined && edgePythonInterpreter() !== null) {
       fs.rmSync(wordsOut, { force: true });
-      r = spawnSync(
+      const r = spawnSync(
         edgePythonInterpreter() as string,
         [path.join(PY_DIR, "edge-words.py"), "--voice", voice, "--text", text, "--out", out, "--words", wordsOut],
         { encoding: "utf8" },
       );
       if (!r.error && r.status === 0 && fs.existsSync(out) && probeDuration(out) > 0.3) {
-        return { ok: true, words: readWords(wordsOut) ?? undefined };
+        return { run: r, words: readWords(wordsOut) ?? undefined };
       }
-      lastError = lastErrorLine(r.stderr) || lastError;
+      priorError = lastErrorLine(r.stderr) || undefined;
       // fall through to the plain command line, which gives audio and no timings
     }
-    if (engine === "edge-tts") {
-      r = spawnSync("edge-tts", ["--voice", voice, "--text", text, "--write-media", out], {
-        encoding: "utf8",
-      });
-      if (r.error) {
-        // Not on PATH as a binary in every install; the module entrypoint always is.
-        r = spawnSync(
-          "python",
-          ["-m", "edge_tts", "--voice", voice, "--text", text, "--write-media", out],
-          { encoding: "utf8" },
-        );
-      }
-    } else if (engine === "omnivoice") {
-      // Zero-shot across 600+ languages, so the same call synthesizes every language with
-      // no per-language voice to pick. With ref_audio it is the same cloned voice in all
-      // of them, which is what makes a set of translations read as one narrator.
-      fs.rmSync(omnivoiceWavPath(out), { force: true });
-      r = runOmnivoice(omnivoiceArgs({ ...omni, voice, text, out }));
-      if (!r.error) claimOmnivoiceWav(out);
-    } else if (engine === "say") {
-      r = spawnSync("say", ["-v", voice, "-o", out, "--data-format=LEF32@22050", text], {
-        encoding: "utf8",
-      });
-    } else {
-      r = spawnSync("espeak", ["-v", voice, "-w", out, text], { encoding: "utf8" });
+    let r = spawnSync("edge-tts", ["--voice", voice, "--text", text, "--write-media", out], { encoding: "utf8" });
+    if (r.error) {
+      // Not on PATH as a binary in every install; the module entrypoint always is.
+      r = spawnSync("python", ["-m", "edge_tts", "--voice", voice, "--text", text, "--write-media", out], { encoding: "utf8" });
     }
-    // A size check alone is not enough: a truncated download can clear it and still
-    // be undecodable, so this validates by actually probing the file.
-    if (!r.error && fs.existsSync(out) && probeDuration(out) > 0.3) return { ok: true };
-    lastError = (r.error ? r.error.message : lastErrorLine(r.stderr)) || lastError;
+    return { run: r, priorError };
+  },
+  wordTimings() {
+    if (edgePythonInterpreter() === null) {
+      return {
+        supported: false,
+        note:
+          "No Python interpreter that can import edge_tts was found, so the audio came from the edge-tts command line and no word timings " +
+          "were written. Install it with pip (pip install edge-tts) into the interpreter python3 points at, or into the one the edge-tts command uses.",
+      };
+    }
+    return { supported: true };
+  },
+  failureHint: (lastError) =>
+    lastError ? " Run preflight to check edge-tts; pip install -U edge-tts often fixes a refused connection." : "",
+};
+
+const noWordTimings = (id: string) => () => ({
+  supported: false,
+  note: `${id} gives no word boundaries, so no .words.json files were written and none were invented. Only edge-tts does.`,
+});
+
+const omnivoiceBackend: TtsBackend = {
+  id: "omnivoice",
+  // omnivoice is zero-shot: the voice comes from a reference clip or a description, not
+  // from a catalogue of named voices, which is exactly why it can cover 600 languages.
+  defaultVoice: "k2-fsa/OmniVoice",
+  synthesize({ text, voice, out, omni = {} }) {
+    // Zero-shot across 600+ languages, so the same call synthesizes every language with
+    // no per-language voice to pick. With ref_audio it is the same cloned voice in all
+    // of them, which is what makes a set of translations read as one narrator.
+    fs.rmSync(omnivoiceWavPath(out), { force: true });
+    const r = runOmnivoice(omnivoiceArgs({ ...omni, voice, text, out }));
+    if (!r.error) claimOmnivoiceWav(out);
+    return { run: r };
+  },
+  wordTimings: noWordTimings("omnivoice"),
+};
+
+const sayBackend: TtsBackend = {
+  id: "say",
+  defaultVoice: "Alex",
+  synthesize: ({ text, voice, out }) => ({
+    run: spawnSync("say", ["-v", voice, "-o", out, "--data-format=LEF32@22050", text], { encoding: "utf8" }),
+  }),
+  wordTimings: noWordTimings("say"),
+};
+
+const espeakBackend: TtsBackend = {
+  id: "espeak",
+  defaultVoice: "en-us",
+  synthesize: ({ text, voice, out }) => ({ run: spawnSync("espeak", ["-v", voice, "-w", out, text], { encoding: "utf8" }) }),
+  wordTimings: noWordTimings("espeak"),
+};
+
+const TTS_BACKENDS = new Map<string, TtsBackend>(
+  [edgeTtsBackend, omnivoiceBackend, sayBackend, espeakBackend].map((b) => [b.id, b]),
+);
+
+/** Adds a backend, or replaces the one with its id. The id is then a valid `engine` for runGenerateNarration. */
+export function registerTtsBackend(backend: TtsBackend): void {
+  TTS_BACKENDS.set(backend.id, backend);
+}
+
+/** Removes a backend added with registerTtsBackend. The four built in ones cannot be removed. */
+export function unregisterTtsBackend(id: string): boolean {
+  if ((BUILT_IN_ENGINES as readonly string[]).includes(id)) return false;
+  return TTS_BACKENDS.delete(id);
+}
+
+export const BUILT_IN_ENGINES = ["edge-tts", "say", "espeak", "omnivoice"] as const;
+
+export function listTtsBackends(): string[] {
+  return [...TTS_BACKENDS.keys()];
+}
+
+export function getTtsBackend(id: string): TtsBackend {
+  const backend = TTS_BACKENDS.get(id);
+  if (!backend) throw new Error(`Unknown narration engine "${id}". Known engines: ${listTtsBackends().join(", ")}.`);
+  return backend;
+}
+
+/**
+ * Three tries at one line through a backend. A clip counts only if it decodes and is longer than 0.3 s: a
+ * size check alone is not enough, since a truncated download can clear it and still be undecodable, so this
+ * validates by actually probing the file. `probe` is injectable so a test can run it with no ffprobe.
+ */
+export function synthesizeLine(
+  backend: TtsBackend,
+  req: SynthesisRequest,
+  deps: { probe?: (file: string) => number } = {},
+): { ok: boolean; error?: string; words?: NarrationWord[] } {
+  const probe = deps.probe ?? probeDuration;
+  let lastError = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    fs.rmSync(req.out, { force: true });
+    const { run, words, priorError } = backend.synthesize(req);
+    lastError = priorError || lastError;
+    if (!run.error && fs.existsSync(req.out) && probe(req.out) > 0.3) return { ok: true, ...(words ? { words } : {}) };
+    lastError = (run.error ? run.error.message : lastErrorLine(run.stderr)) || lastError;
   }
   const cause = lastError ? ` (${lastError})` : "";
-  const hint = engine === "edge-tts" && lastError ? " Run preflight to check edge-tts; pip install -U edge-tts often fixes a refused connection." : "";
+  const hint = backend.failureHint?.(lastError) ?? "";
   return { ok: false, error: `no usable audio after 3 attempts${cause}.${hint}` };
 }
 
 export function runGenerateNarration(input: GenerateNarrationInput): GenerateNarrationResult {
   const videoName = sanitizeSegment(input.videoName, "videoName");
   const projectRoot = resolveProjectRoot(input.projectRoot);
-  const engine: NarrationEngine = input.engine ?? "edge-tts";
+  const engine = input.engine ?? "edge-tts";
+  const backend = getTtsBackend(engine);
   const pad = input.padSeconds ?? 0.45;
   const baseLanguage = sanitizeLanguage(input.baseLanguage ?? "en");
   const languages = (input.languages?.length ? input.languages : [baseLanguage]).map(sanitizeLanguage);
@@ -428,15 +531,9 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
   }
 
   const reports: LanguageReport[] = [];
-  const wordTimings: WordTimingsReport = { supported: engine === "edge-tts", written: [] };
-  if (engine !== "edge-tts") {
-    wordTimings.note = `${engine} gives no word boundaries, so no .words.json files were written and none were invented. Only edge-tts does.`;
-  } else if (edgePythonInterpreter() === null) {
-    wordTimings.supported = false;
-    wordTimings.note =
-      "No Python interpreter that can import edge_tts was found, so the audio came from the edge-tts command line and no word timings " +
-      "were written. Install it with pip (pip install edge-tts) into the interpreter python3 points at, or into the one the edge-tts command uses.";
-  }
+  const timings = backend.wordTimings();
+  const wordTimings: WordTimingsReport = { supported: timings.supported, written: [] };
+  if (timings.note) wordTimings.note = timings.note;
 
   for (const language of languages) {
     const isBase = language === baseLanguage;
@@ -448,7 +545,7 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
     const outDir = path.join(projectRoot, outDirRel);
     fs.mkdirSync(outDir, { recursive: true });
 
-    const voice = input.voices?.[language] ?? input.voice ?? DEFAULT_VOICE[engine];
+    const voice = input.voices?.[language] ?? input.voice ?? backend.defaultVoice;
     const written: NarrationClip[] = [];
     const skipped: string[] = [];
     const missing: string[] = [];
@@ -475,7 +572,7 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
       }
 
       const raw = path.join(workDir, isBase ? `${beat.id}.raw` : `${language}-${beat.id}.raw`);
-      const res = synthesize(engine, voice, line, raw, omni, `${raw}.words.json`);
+      const res = synthesizeLine(backend, { text: line, voice, language, out: raw, wordsOut: `${raw}.words.json`, omni });
       if (!res.ok) {
         missing.push(beat.id);
         warnings.push(`${beat.id}: ${res.error}`);
@@ -536,7 +633,7 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
         clip.wordsPath = wordsPath;
         clip.wordCount = scaled.length;
         wordTimings.written.push(wordsPath);
-      } else if (engine === "edge-tts" && wordTimings.supported) {
+      } else if (wordTimings.supported) {
         warnings.push(`${beat.id}: the service sent no word boundaries for this line, so no .words.json was written.`);
       }
       written.push(clip);

@@ -910,6 +910,21 @@ the OmniVoice engine, and an agent writing a script needs those fields in one pl
 inputs that matter to that flow. The flow itself, with a worked example, is in [PLANNING.md](PLANNING.md)
 section 4.10.
 
+### `capture_beats`
+
+| Input | Notes |
+|---|---|
+| `videoName` | Required. The video whose `beats.json` is read. |
+| `beatIds` | Only these beats. Defaults to every screenshot and recording beat. An unknown id is refused by name. |
+| `overwrite` | Capture again when the asset exists. Defaults to `false`, so a re-run fills only the gaps. |
+| `deviceScaleFactor` | Passed to both capture tools, whose default is 2. |
+
+Each `screenshot` and `recording` beat is captured with its own `visual.url` and `visual.interactions`, at a
+viewport with the composition's aspect ratio (1440x810 for a 16:9 video, 506x900 for 9:16), to
+`public/images/<beatId>.png` or `public/video/<beatId>.mp4`. The result lists every beat as `captured`,
+`skipped` (no `visual.url`, or already captured) or `failed`, with the reason. See CAPTURE.md, "Every beat in
+one call".
+
 ### `generate_script`
 
 One call from a brief to a beats.json draft. It never calls a model, so it does not write the narration: you do,

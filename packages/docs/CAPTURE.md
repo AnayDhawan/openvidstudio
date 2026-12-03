@@ -169,6 +169,21 @@ Existing arrays keep working unchanged, and convert to a file with `scenarioFrom
 `@openvidstudio/capture` (a `settle` with a budget after a step folds into that step's `settleMs`).
 `navigate` is also available as an `interactions` entry: `{ "type": "navigate", "url": "/pricing" }`.
 
+## Every beat in one call
+
+`capture_beats` reads `src/videos/<videoName>/beats.json` and captures each beat whose `visual.captureMethod`
+is `"screenshot"` or `"recording"` with that beat's own `visual.url` and `visual.interactions`, so nothing is
+retyped into a call per beat. The viewport takes the composition's aspect ratio from `videoConfig`: a
+landscape video keeps `capture.width` (1440x810 for 16:9), a portrait one keeps `capture.height` (506x900 for
+9:16). The config's own 1440x900 is 16:10 and does not fill a 16:9 frame. A beat's `visual.viewport` wins, and a
+recording beat's `visual.speed` is passed on.
+
+Assets land at `public/images/<beatId>.png` and `public/video/<beatId>.mp4`. One that exists already is
+skipped unless `overwrite` is true, so a re-run fills only the gaps; `beatIds` limits the call to some beats.
+Every beat is reported as captured, skipped or failed with the reason, and one failure does not stop the rest.
+It calls `capture_screenshot` and `capture_screen_recording` with their defaults; for a crop selector, a
+scenario file or several viewports, call those tools directly.
+
 ## Several viewports in one call
 
 A responsive page is three pages. `capture_screenshot` takes `viewports` instead of `viewport` and

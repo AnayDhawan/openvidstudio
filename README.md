@@ -40,7 +40,7 @@ You ask your agent for a video. openvidstudio gives it the tools to actually mak
 
 Claude Code, Cursor, or any other client that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io) can drive it, through
-<!-- tools:base -->forty-two<!-- /tools --> tools (<!-- tools:higgsfield -->forty-three<!-- /tools --> with the optional Higgsfield tier).
+<!-- tools:base -->forty-three<!-- /tools --> tools (<!-- tools:higgsfield -->forty-four<!-- /tools --> with the optional Higgsfield tier).
 
 ### Why not just record the screen?
 
@@ -119,7 +119,7 @@ Config file locations on each OS, the manual block and how to check it worked: [
 On native Windows some clients need the command wrapped: `"command": "cmd"` with
 `"args": ["/c", "npx", "-y", "@openvidstudio/mcp-server"]`.
 
-<!-- tools:Base -->Forty-two<!-- /tools --> tools should appear. If they do not, run `preflight`; it checks your machine and
+<!-- tools:Base -->Forty-three<!-- /tools --> tools should appear. If they do not, run `preflight`; it checks your machine and
 names the fix for your platform.
 
 To run from source instead (to contribute, or to try what has not been released), clone the repo and
@@ -245,7 +245,7 @@ process is the `openvidstudio-director` skill, and the craft is written down in
 | --- | --- | --- |
 | **Project setup** | Scaffolds the project, checks the machine, plans the production | `init_project` · `preflight` · `plan_production` |
 | **Beats** | Plans, validates and commits the script-and-shot skeleton every render is built from | `generate_script` · `plan_beats` · `validate_beats` · `write_beats_file` |
-| **Capture** | Browser, desktop, mobile and terminal capture of the real running app, zoom-compensated; a page can be split into depth layers | `capture_screenshot` · `capture_screen_recording` · `capture_desktop` · `capture_mobile` · `capture_terminal` |
+| **Capture** | Browser, desktop, mobile and terminal capture of the real running app, zoom-compensated; a page can be split into depth layers | `capture_screenshot` · `capture_screen_recording` · `capture_beats` · `capture_desktop` · `capture_mobile` · `capture_terminal` |
 | **Shot planning** | Ranks what the video should show from the repo's own emphasis | `plan_shots` |
 | **Brief and design** | The creative brief written before any beat, and the design system as code | `write_brief` |
 | **Scenes** | Hand-built scenes from core's primitives, or ten templates for literal briefs | `scaffold_scene` · `stitch_composition` |
@@ -315,7 +315,7 @@ openvidstudio/
 ├── packages/
 │   ├── capture/        # browser, desktop, mobile and terminal capture, no Remotion needed
 │   ├── core/           # Remotion building blocks: camera, scenes, transitions, sound
-│   ├── mcp-server/     # @openvidstudio/mcp-server: the <!-- tools:base:digits -->42<!-- /tools -->-<!-- tools:higgsfield:digits -->43<!-- /tools --> MCP tools an agent calls
+│   ├── mcp-server/     # @openvidstudio/mcp-server: the <!-- tools:base:digits -->43<!-- /tools -->-<!-- tools:higgsfield:digits -->44<!-- /tools --> MCP tools an agent calls
 │   └── docs/           # PLANNING · OVERVIEW · PIPELINE · STYLE · CREATIVE · CAPTURE · SCRIPT · API · NARRATION · TOOLS
 ├── templates/
 │   └── default/        # the project init_project creates

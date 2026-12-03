@@ -7,6 +7,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`generate_script` takes `realOnly` (#240).** For a video of a real product, where nothing on screen may be mocked, every beat the arc would construct (`dom-demo`, `higgsfield`) is planned as a screenshot of `appUrl` instead, keeping the arc's lengths and word budgets. Without it, `notes` names the constructed beats. Every note now appears once, in the top-level `notes` (`plan.notes` is empty), and plan_beats' screenshot note drops a remark about the docs.
+
 ### Fixed
 
 - **`validate_scenes` fails on a Remotion bridge protocol mismatch instead of warning (#235).** With `render: true`, a bundle whose `siteVersion` is not the one the inspection bridge was written for used to turn every beat into a `render-skipped` warning, so a Remotion bump that broke all render checks read like a pass. The call now ends with an error naming the installed `@remotion/renderer` version, the `siteVersion` the bundle reports and the one the bridge expects. Other skip reasons stay warnings.

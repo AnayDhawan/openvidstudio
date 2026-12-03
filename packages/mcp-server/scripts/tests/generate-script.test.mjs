@@ -71,7 +71,8 @@ console.log("\n== skeleton stage (mid level, no draft) ==");
   check("stage is skeleton", r.stage === "skeleton");
   check("the level defaults to mid when nothing sets one", r.creativeLevel === "mid" && r.defaults.arc === "simple");
   check("features search and share at 60 s give 6 beats", r.beatsJson.beats.length === 6 && r.plan.beats.length === 6);
-  check("the plan is the plan_beats plan for the same brief", sameJson(r.plan, runPlanBeats({ projectRoot: root, targetDurationSeconds: 60, arc: "simple", features: ["search", "share"] })));
+  const planBeats = runPlanBeats({ projectRoot: root, targetDurationSeconds: 60, arc: "simple", features: ["search", "share"] });
+  check("the plan is the plan_beats plan for the same brief, its notes moved to the top-level notes (#240)", sameJson(r.plan, { ...planBeats, notes: [] }) && planBeats.notes.every((n) => r.notes.includes(n)));
   check("no beat has vo", r.beatsJson.beats.every((b) => !("vo" in b)));
   check("each beat is exactly { id, start, duration, visual }", r.beatsJson.beats.every((b) => Object.keys(b).sort().join(",") === "duration,id,start,visual"));
   check("beat ids, starts and durations come from the plan", r.beatsJson.beats.every((b, i) => b.id === r.plan.beats[i].id && b.start === r.plan.beats[i].start && b.duration === r.plan.beats[i].duration));
@@ -85,7 +86,7 @@ console.log("\n== skeleton stage (mid level, no draft) ==");
   check("interactions arrays are not shared between beats", shots[0].visual.interactions !== shots[1].visual.interactions);
   check("validation is absent at the skeleton stage", r.validation === undefined && !("validation" in r));
   check("defaults.allowVisualOverrides is true at mid", r.defaults.allowVisualOverrides === true);
-  check("notes carry plan_beats' notes and the level's review line", r.plan.notes.every((n) => r.notes.includes(n)) && r.notes.includes(LEVEL_SCRIPT_DEFAULTS.mid.review));
+  check("notes carry plan_beats' notes and the level's review line", planBeats.notes.every((n) => r.notes.includes(n)) && r.notes.includes(LEVEL_SCRIPT_DEFAULTS.mid.review));
   check("next tells the agent to write to wordBudget.suggested and call generate_script again with a draft", /wordBudget\.suggested/.test(r.next) && /generate_script/.test(r.next) && /draft/.test(r.next));
 
   const withUrl = call(root, { ...brief, appUrl: "http://localhost:5173" }).result;

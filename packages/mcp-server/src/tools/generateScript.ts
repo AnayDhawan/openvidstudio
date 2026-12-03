@@ -47,6 +47,12 @@ export interface GenerateScriptInput {
    * plan_beats) and it is written to beatsJson.language, so validate_beats holds the draft to the same band.
    */
   language?: string;
+  /**
+   * For a video of a real product, where nothing on screen may be mocked (#240): every beat the arc would
+   * construct (dom-demo or higgsfield) is planned as a screenshot of appUrl instead, keeping the arc's
+   * lengths and word budgets.
+   */
+  realOnly?: boolean;
   draft?: ScriptDraft;
 }
 
@@ -175,7 +181,26 @@ export function runGenerateScript(input: GenerateScriptInput): GenerateScriptRes
     language: input.language,
   });
 
+  // Every note lives in the top-level notes once; plan.notes is returned empty (#240).
   const notes = [...plan.notes, defaults.review];
+  const constructed = plan.beats.filter((b) => b.captureMethod === "dom-demo" || b.captureMethod === "higgsfield");
+  const realOnly = input.realOnly === true;
+  if (constructed.length > 0) {
+    const ids = quoted(constructed.map((b) => b.id));
+    notes.push(
+      realOnly
+        ? `realOnly: ${ids} would be constructed beats in this arc and are screenshots of ${appUrl} instead, with the ` +
+            `arc's lengths and word budgets kept. Point each one's visual.url and interactions at the page that shows ` +
+            `what its line says.`
+        : `Constructed beats: ${ids} plan a visual that is not a capture of the product ("dom-demo" is a scene built ` +
+            `from the project's design tokens, "higgsfield" is generated b-roll). For a video of a real product where ` +
+            `nothing on screen may be mocked, pass realOnly: true, or override them in draft.visuals.`,
+    );
+  }
+  const plannedBeats: PlannedBeat[] = realOnly
+    ? plan.beats.map((b) => (constructed.includes(b) ? { ...b, captureMethod: "screenshot" } : b))
+    : plan.beats;
+  const shownPlan: PlanBeatsResult = { ...plan, beats: plannedBeats, notes: [] };
   if (creativeLevel === "literal" && input.arc !== undefined && input.arc !== "literal") {
     notes.push(`The arc "${input.arc}" was ignored: the literal level always plans the literal arc.`);
   }
@@ -185,7 +210,7 @@ export function runGenerateScript(input: GenerateScriptInput): GenerateScriptRes
     checkDraft(draft, creativeLevel, plan.beats.map((b) => b.id));
   }
 
-  const beats = plan.beats.map((beat) => {
+  const beats = plannedBeats.map((beat) => {
     const visual = { ...defaultVisual(beat, appUrl), ...(draft?.visuals?.[beat.id] ?? {}) };
     const vo = draft?.narration[beat.id];
     return {
@@ -211,7 +236,7 @@ export function runGenerateScript(input: GenerateScriptInput): GenerateScriptRes
       stage: "skeleton",
       creativeLevel,
       defaults,
-      plan,
+      plan: shownPlan,
       beatsJson,
       notes,
       next:
@@ -231,7 +256,7 @@ export function runGenerateScript(input: GenerateScriptInput): GenerateScriptRes
       `(a beat with no narration line is listed there too), then call generate_script again with the same brief ` +
       `inputs and the corrected draft. Do not call write_beats_file until validation.valid is true and the ` +
       `human has approved. Nothing has been written to disk.`;
-  return { stage: "validated", creativeLevel, defaults, plan, beatsJson, validation, notes, next };
+  return { stage: "validated", creativeLevel, defaults, plan: shownPlan, beatsJson, validation, notes, next };
 }
 
 export function registerGenerateScript(server: McpServer): void {
@@ -269,7 +294,9 @@ export function registerGenerateScript(server: McpServer): void {
         "so the validation holds the draft to the same band. Each measured band is for one voice per language " +
         "(the voice in NARRATION.md's table), so pass that voice to generate_narration in voices: another voice may " +
         "read faster or slower. A beat too short for any whole number of words is " +
-        "named in notes, because no narration can pass for it. " +
+        "named in notes, because no narration can pass for it. Every note is in the top-level notes; plan.notes is empty. " +
+        "Beats the arc constructs (dom-demo, higgsfield) are named in notes; realOnly: true plans them as screenshots " +
+        "of appUrl instead, for a video of a real product where nothing on screen may be mocked. " +
         "This tool never writes anything to disk, beats.json included. The human-approval gate is unchanged: " +
         "show the human the full beatsJson, and call write_beats_file only after they approve.",
       inputSchema: {
@@ -293,6 +320,12 @@ export function registerGenerateScript(server: McpServer): void {
           .object({ bpm: z.number().positive(), beatsPerBar: z.number().int().min(1).optional() })
           .optional()
           .describe("As in plan_beats: land every beat boundary on a downbeat of the score at this bpm."),
+        realOnly: z
+          .boolean()
+          .optional()
+          .describe(
+            "Plan every beat the arc would construct (dom-demo, higgsfield) as a screenshot of appUrl instead, keeping lengths and word budgets. For a video of a real product.",
+          ),
         language: z
           .string()
           .optional()

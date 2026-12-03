@@ -300,7 +300,7 @@ export function runPlanBeats(input: PlanBeatsInput): PlanBeatsResult {
     `Word budgets are the range validate_beats will accept for each duration. Write to the suggested ` +
       `number: it sits mid band, so a small edit later does not push the beat out of range.`,
     `Every beat with captureMethod "screenshot" also needs visual.url and visual.interactions (an array, ` +
-      `which may be empty). validate_beats rejects the beat without them, and no other doc states this up front.`,
+      `which may be empty). validate_beats rejects the beat without them.`,
     `Capture beats default to ${appUrl}. Change capture.appUrl in openvidstudio.config.json, or set a url ` +
       `per beat.`,
     `Beats must stay contiguous: each start equals the previous start plus its duration. These already are.`,

@@ -83,7 +83,8 @@ const validated = runGenerateScript({ projectRoot: root, ...oneCall });
   check("the by-hand beats.json passes validate_beats", byHandResult.valid === true && byHandResult.errors.length === 0);
   check("the old route's beatsJson deep-equals generate_script's", same(byHand, validated.beatsJson));
   check("both routes report the same validation", same(byHandResult, validated.validation));
-  check("the plan generate_script returns is the plan_beats plan", same(plan, skeleton.plan));
+  // #240: every note is in the top-level notes once, so the returned plan carries no notes of its own.
+  check("the plan generate_script returns is the plan_beats plan, its notes moved to notes", same({ ...plan, notes: [] }, skeleton.plan) && plan.notes.every((n) => skeleton.notes.includes(n)));
   check("the skeleton's beatsJson is the validated one with no lines", same(skeleton.beatsJson.beats.map(({ vo, ...rest }) => rest), validated.beatsJson.beats.map(({ vo, ...rest }) => rest)));
 }
 

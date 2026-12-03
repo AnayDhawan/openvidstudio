@@ -924,6 +924,7 @@ to the word budgets it returns. It never writes a file either, `beats.json` incl
 | `creativeLevel` | `peak`, `mid` or `literal`. Defaults to `production.creativeLevel` in the config, else `mid`. It picks the arc (`packed`, `simple`, `literal`) and whether `draft.visuals` is allowed (it is not at `literal`). |
 | `snapToBars` | `{ bpm, beatsPerBar? }`, as in `plan_beats`: every beat boundary lands on a downbeat. |
 | `language` | A BCP-47 tag, for narration that is not English. The word budgets use that language's pace band, and it is written to `beatsJson.language` so validation holds the draft to the same band. See "Pace by language" in [NARRATION.md](NARRATION.md). |
+| `realOnly` | For a video of a real product, where nothing on screen may be mocked: every beat the arc would construct (`dom-demo`, `higgsfield`) is planned as a screenshot of `appUrl` instead, keeping the arc's lengths and word budgets. Without it, `notes` names those beats. |
 | `draft` | `{ narration, visuals? }`. `narration` maps beat id to the spoken line. `visuals` maps beat id to fields that are shallow-merged over that beat's default visual. Leave `draft` out to get the skeleton. |
 
 A screenshot beat's default visual is `{ captureMethod: "screenshot", url: <appUrl>, interactions: [] }`, which
@@ -938,8 +939,10 @@ Result fields:
 - `beatsJson`: a full beats.json draft. At the skeleton stage no beat has a `vo`. It carries `language` only
   when the input did.
 - `validation`: `{ valid, errors, warnings }`, the `validate_beats` result. Present only at the validated stage.
-- `notes` and `next`: the plan's notes plus the level's review sentence, and what to do next. A beat too short for
-  any whole number of words is named in `notes`, because no narration can pass for it.
+- `notes` and `next`: the plan's notes plus the level's review sentence, and what to do next. Every note is here
+  once (`plan.notes` is empty). A beat too short for any whole number of words is named in `notes`, because no
+  narration can pass for it, and so are the beats the arc constructs (`dom-demo`, `higgsfield`) rather than
+  captures.
 
 What throws, and what does not. A draft that names beat ids the skeleton lacks throws and lists every unknown
 id; so do the `literal` arc with no features, `draft.visuals` at the `literal` level (an empty object too) and a

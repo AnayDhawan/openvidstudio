@@ -339,9 +339,12 @@ scene; the same spot in every scene covers the same part of the product every ti
 Chrome bar is 56px, so `height` must be the capture height plus 56 or the page is
 letterboxed. `scaffold_scene` computes this from the real PNG for you.
 
-Screenshots may only appear inside a `BrowserFrame`. Recordings and AI clips must
-not: wrapping generated footage in browser chrome makes it look like a captured
-page, which STYLE.md's provenance rule forbids.
+A screenshot appears inside a `BrowserFrame` by default. For a video of a real site
+that should fill the frame, `scaffold_scene` with `frame: "none"` (or a beat whose
+`visual.frame` is `"none"`) scaffolds it full-bleed instead: the capture covers the
+stage, top aligned, under the camera. Recordings and AI clips never sit in a
+`BrowserFrame`: wrapping generated footage in browser chrome makes it look like a
+captured page, which STYLE.md's provenance rule forbids.
 
 ### `CodePanel`
 

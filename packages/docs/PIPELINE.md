@@ -110,6 +110,9 @@ One file per beat. **How a scene gets written depends on the creative level in t
   `DirectedShot` to give a capture a move.
 - **literal, or a tight time budget: use a template.** `scaffold_scene` in its default
   `"template"` mode emits a scene that renders as-is from the beat's own copy and duration.
+  A screenshot scene sits in a `BrowserFrame` window by default; pass `frame: "none"` to
+  `scaffold_scene` (or set `visual.frame: "none"` on the beat) for a full-bleed capture that
+  covers the frame under the camera, the way a recording does.
   The `before-after` template shows two captures of one screen: wiped (the after sweeps over the
   before) or side by side, stacked in a portrait frame. Capture them with `capture_screenshot` as the
   beats `<beatId>-before` and `<beatId>-after`, so they land at `public/images/<beatId>-before.png` and

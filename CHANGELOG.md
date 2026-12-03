@@ -9,6 +9,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`scaffold_scene` takes `frame: "none"` for a full-bleed screenshot (#239).** A screenshot scene sits in a `BrowserFrame` window by default; with `frame: "none"`, or a beat whose `visual.frame` is `"none"`, the capture covers the whole stage, top aligned, and the camera pushes in from the full frame, the way a recording does. STYLE.md, API.md and PIPELINE.md describe both. New test `template-full-bleed` renders it and checks the capture reaches every edge.
 - **CI runs the render tests on a pull request that bumps Remotion (#236).** A new `remotion-render` job checks whether the pull request changes the version of `remotion` or any `@remotion/*` package (`scripts/remotion-bumped.mjs`, tested), and when it does, installs Chromium and ffmpeg on Linux and runs `validate-scenes` and `render-stills`. Other pull requests skip the work after the diff check. With #235 a bridge protocol mismatch fails `validate_scenes`, so a wrong `REQUIRED_SITE_VERSION` turns the job red.
 - **`generate_script` takes `realOnly` (#240).** For a video of a real product, where nothing on screen may be mocked, every beat the arc would construct (`dom-demo`, `higgsfield`) is planned as a screenshot of `appUrl` instead, keeping the arc's lengths and word budgets. Without it, `notes` names the constructed beats. Every note now appears once, in the top-level `notes` (`plan.notes` is empty), and plan_beats' screenshot note drops a remark about the docs.
 

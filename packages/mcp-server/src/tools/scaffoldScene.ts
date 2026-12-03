@@ -51,6 +51,12 @@ export interface ScaffoldSceneInput {
    * src/videos/<video>/changelog.json, then the newest release in the project's CHANGELOG.md.
    */
   changelog?: { version: string; date?: string; items: (string | { text: string; kind?: (typeof CHANGE_KINDS)[number] })[] };
+  /**
+   * For a screenshot scene: "browser" (the default) puts the capture in a BrowserFrame window, "none"
+   * makes it full-bleed, covering the stage under the camera (#239). Falls back to the beat's
+   * visual.frame.
+   */
+  frame?: "browser" | "none";
   /** For the code-diff template: a unified diff (`git diff` output, or a bare diff of + and - lines). */
   diff?: string;
 }
@@ -249,6 +255,11 @@ export function runScaffoldScene(
   }
 
   if (input.kind === "real-screenshot") {
+    const beatFrame = (beat?.visual as { frame?: unknown } | undefined)?.frame;
+    ctx.captureFrame = input.frame ?? (beatFrame === "none" || beatFrame === "browser" ? beatFrame : "browser");
+    if (ctx.captureFrame === "none") {
+      notes.push(`Full-bleed: the capture covers the whole frame, top aligned, with no browser window. Pass frame: "browser" for a window.`);
+    }
     const png = path.join(projectRoot, "public", "images", `${beatId}.png`);
     const size = pngSize(png);
     if (size) {
@@ -472,7 +483,8 @@ export function registerScaffoldScene(server: McpServer): void {
         "which mode fits which creative level. Modes \"template\" and \"starter\" both read the beat out " +
         "of beats.json and use its own description, narration and duration. The rest of this description " +
         "covers \"template\" mode specifically. Pick the shape with `template`, or let it choose from the " +
-        "capture method and what the beat's description talks about. Templates: browser-capture and " +
+        "capture method and what the beat's description talks about. Templates: browser-capture (in a browser window, or " +
+        "full-bleed with frame: \"none\") and " +
         "recording (for real captures), terminal, split-panel, checklist, stat, code, code-diff (a unified diff, from the " +
         "diff input, with added and removed lines tinted), comparison, before-after " +
         "(two captures of one screen, wiped or side by side), cta, " +
@@ -525,6 +537,12 @@ export function registerScaffoldScene(server: McpServer): void {
           })
           .optional()
           .describe("changelog-list only: { version, date?, items: [\"text\" | { text, kind }] }, kind being added, changed, fixed, removed, deprecated or security."),
+        frame: z
+          .enum(["browser", "none"])
+          .optional()
+          .describe(
+            "Screenshot scenes only: \"browser\" (default) shows the capture in a browser window, \"none\" makes it full-bleed, covering the frame under the camera. Falls back to the beat's visual.frame.",
+          ),
         diff: z
           .string()
           .optional()

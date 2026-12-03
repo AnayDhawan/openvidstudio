@@ -29,8 +29,15 @@ console.log("\n== resolveFromProject looks inside the project only ==");
 {
   check("nothing resolves in a project with no node_modules", resolveFromProject(empty, "remotion") === null && resolveFromProject(empty, "react") === null && resolveFromProject(empty, "playwright") === null);
   const r = resolveFromProject(installed, "remotion");
-  check("an installed package resolves with its version and folder", r?.version === "4.0.545" && r.dir.startsWith(installed));
+  // The folder is the real path: on macOS os.tmpdir() is /var/..., a symlink to /private/var/....
+  check("an installed package resolves with its version and folder", r?.version === "4.0.545" && r.dir.startsWith(fs.realpathSync(installed)));
   check("playwright resolves from the project with its version", resolveFromProject(installed, "playwright")?.version === "1.65.1");
+  // A project reached through a symlink (a junction on Windows) still finds its own install. This
+  // failed on macOS CI, where every temp folder is behind the /var symlink.
+  const linked = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ovs-project-deps-link-")), "project");
+  fs.symlinkSync(installed, linked, "junction");
+  check("a project reached through a symlink resolves its own install", resolveFromProject(linked, "remotion")?.version === "4.0.545");
+  check("...and a package it does not have still does not resolve", resolveFromProject(linked, "left-pad") === null);
 }
 
 console.log("\n== the install command follows the lockfile ==");

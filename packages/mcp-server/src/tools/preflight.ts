@@ -241,8 +241,18 @@ export function checkNodeVersion(version: string): { ok: boolean; fix?: string }
 export function resolveFromProject(projectRoot: string, pkg: string): { version: string; dir: string } | null {
   try {
     const pj = require.resolve(`${pkg}/package.json`, { paths: [projectRoot] });
-    // require.resolve walks up past the project; only an install inside it counts.
-    if (!path.resolve(pj).startsWith(path.resolve(projectRoot) + path.sep)) return null;
+    // require.resolve walks up past the project; only an install inside it counts. It returns the
+    // real path, so the project root is compared as a real path too: on macOS the temp folder
+    // /var/... is a symlink to /private/var/..., and any project reached through a symlink would
+    // otherwise read as having nothing installed.
+    const real = (p: string) => {
+      try {
+        return fs.realpathSync(p);
+      } catch {
+        return path.resolve(p);
+      }
+    };
+    if (!real(pj).startsWith(real(projectRoot) + path.sep)) return null;
     const version = (JSON.parse(fs.readFileSync(pj, "utf8")) as { version?: string }).version ?? "unknown";
     return { version, dir: path.dirname(pj) };
   } catch {

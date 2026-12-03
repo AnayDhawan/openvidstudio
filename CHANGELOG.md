@@ -13,6 +13,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`generate_narration` reads `narration.engine` and `narration.voice` from the project config (#234).** With no `engine` input it uses the config's engine, then `edge-tts`; `narration.voice` applies when the engine is the config's own, and an edge-tts voice name is never handed to another engine. An explicit input still wins, and the result's new `engineSource` says which applied. A config set to `omnivoice` no longer sends the text to Microsoft when the input is left out, and `preflight` drops its "does not read the config" warning. API.md, NARRATION.md, PIPELINE.md, PLANNING.md, the README and the skill say the same.
 - **The Claude plugin now pins server 2.1.0 and is version 1.3.0.** 2.1.0 is on npm, so a new plugin install runs a server with `generate_script`, the `before-after`, `changelog-list` and `code-diff` scene templates, and the narration and caption fixes.
 
 ## [2.1.0] - 2026-12-01

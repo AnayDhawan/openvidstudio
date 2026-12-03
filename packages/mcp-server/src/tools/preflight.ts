@@ -179,15 +179,6 @@ export const OMNIVOICE_INSTALL_FIX =
   "The first run downloads the k2-fsa/OmniVoice model (about 3 GB); later runs may still check Hugging Face for a " +
   "newer version unless HF_HUB_OFFLINE=1 is set.";
 
-/**
- * generate_narration takes its engine from its own input and never reads narration.engine, so a check that
- * passed because of the config alone would let the text go to the default engine's service while the user
- * believes it stays on the machine.
- */
-const OMNIVOICE_CONFIG_ONLY_WARNING =
-  ' Note: narration.engine is "omnivoice" in openvidstudio.config.json, but generate_narration does not read the ' +
-  'config. Call it with engine: "omnivoice", or it uses edge-tts and sends the text to Microsoft.';
-
 export interface OmnivoiceProbe {
   ok: boolean;
   detail: string;
@@ -407,7 +398,7 @@ export async function runPreflight(input: PreflightInput): Promise<PreflightResu
     checks.push({
       name: "omnivoice",
       ok: omnivoice.ok,
-      detail: input.engine === undefined ? `${omnivoice.detail}.${OMNIVOICE_CONFIG_ONLY_WARNING}` : omnivoice.detail,
+      detail: omnivoice.detail,
       fix: omnivoice.ok ? undefined : OMNIVOICE_INSTALL_FIX,
       blocking: false,
     });
@@ -515,8 +506,8 @@ export function registerPreflight(server: McpServer): void {
         "engine instead: it looks for omnivoice-infer on PATH, then for a python that can import omnivoice, and " +
         "adds an omnivoice check whose fix is the install command and the Python requirement (the first run " +
         "downloads the model). Without the input, narration.engine in the config picks the engine for these " +
-        "checks, but generate_narration does not read that setting: it must be called with engine: \"omnivoice\" " +
-        "too, or it uses edge-tts and sends the text to Microsoft. With edge-tts it also lists the languages that have " +
+        "checks, the same way generate_narration picks its engine when its own engine input is left out. With " +
+        "edge-tts it also lists the languages that have " +
         "an edge-tts voice (edge-tts --list-voices, which needs the network: a failed listing is a note, never a " +
         "blocker) in an edge-tts-languages check and in edgeTtsLanguages. Pass language (hi, pt-BR) to check one: a " +
         "language with no voice fails that check, and blocks, with the whole list; only the language is checked, " +

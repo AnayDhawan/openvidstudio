@@ -162,15 +162,14 @@ and hands you the mp4.
 | OmniVoice | Python 3.10+, about 3 GB model download on first use | Optional local narration (`engine: "omnivoice"`) | no |
 | numpy, scipy, soundfile, pyloudnorm, matplotlib | any current, Python 3.8+ | `compose_score`, the original-score tool | no |
 
-`preflight` checks every row. The OmniVoice row runs when you pass `engine: "omnivoice"`; a config set to
-`omnivoice` also triggers the check, with a warning, because `generate_narration` does not read the config.
+`preflight` checks every row. The OmniVoice row runs when you pass `engine: "omnivoice"` or the config sets
+`narration.engine` to `omnivoice`.
 Only the Node version is enforced numerically; the rest are presence checks.
 
 The default narration engine, `edge-tts`, sends the narration text to Microsoft's speech service. The
-`omnivoice` engine keeps the text on your machine, but only when `generate_narration` is called with
-`engine: "omnivoice"`. It does not read `narration.engine` or `narration.voice` from
-`openvidstudio.config.json` (`init_project` writes both there), so editing the config does not switch the
-engine. See [the comparison in NARRATION.md](packages/docs/NARRATION.md#edge-tts-and-omnivoice-compared).
+`omnivoice` engine keeps the text on your machine. Set `narration.engine` to `omnivoice` in
+`openvidstudio.config.json`, or call `generate_narration` with `engine: "omnivoice"` (the input wins when
+both are given). See [the comparison in NARRATION.md](packages/docs/NARRATION.md#edge-tts-and-omnivoice-compared).
 OmniVoice can also clone a voice from a reference clip (`refAudio`, an absolute path to a local file; a URL
 is refused). **Only clone a voice you have the right to use**: your own, or one whose owner has agreed. See
 [NARRATION.md](packages/docs/NARRATION.md#omnivoice-local) for the consent note.

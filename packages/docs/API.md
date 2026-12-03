@@ -1002,20 +1002,21 @@ anything that belongs to no single beat, such as the `language` input disagreein
 With `engine: "omnivoice"` an `omnivoice` check is added. It does not block and it does not load the model: it
 passes when `omnivoice-infer` is on PATH or a python can import `omnivoice`, and otherwise fails with the install
 steps. With any other engine no `omnivoice` check runs. A config that says `omnivoice` also runs the check when
-the input is left out, and the check's detail then warns that `generate_narration` does not read the config.
+the input is left out, since `generate_narration` then uses OmniVoice too.
 
 ### `generate_narration`
 
 | Input | Notes |
 |---|---|
-| `engine` | `edge-tts` (the default), `say`, `espeak` or `omnivoice`. The input is the only switch. |
+| `engine` | `edge-tts`, `say`, `espeak` or `omnivoice`. Left out, `narration.engine` from `openvidstudio.config.json` is used, then `edge-tts`. |
 | `baseLanguage` | The language `vo` is written in. Defaults to `en`. |
 | `languages` | The languages to narrate. The base language writes to `public/audio/vo/<beatId>.mp3` and every other one to `public/audio/vo/<lang>/<beatId>.mp3`, from each beat's `voTranslations`. |
 | `voices` | A voice per language, keyed by the language tag spelled exactly as in the run. A key is read only when the language it names is being generated, so `{ "hi": ... }` applies when `baseLanguage` is `hi` or `languages` includes `hi`. |
 
-`generate_narration` does not read `narration.engine` or `narration.voice` from `openvidstudio.config.json`, even
-though `init_project` writes both there. Without `engine: "omnivoice"` it uses `edge-tts`, which sends the text to
-Microsoft's speech service, whatever the config says.
+When `engine` is left out, `generate_narration` reads `narration.engine` from `openvidstudio.config.json`, and
+`narration.voice` when the engine is the config's own. An edge-tts voice name such as `en-US-AndrewNeural` is never
+handed to another engine. An explicit input wins. With neither, it uses `edge-tts`, which sends the text to
+Microsoft's speech service. The result's `engineSource` (`input`, `config` or `default`) says which it was.
 
 Captions do not follow the language. They are baked from the base-language `vo` by `scaffold_scene`, so every
 language cut shows the base-language caption, and a project whose base language is that language gets captions in

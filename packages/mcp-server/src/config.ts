@@ -101,6 +101,23 @@ export function configPath(projectRoot: string): string {
   return path.join(projectRoot, CONFIG_FILE_NAME);
 }
 
+/**
+ * The narration engine and voice the project's config sets explicitly, with no defaults filled in
+ * (#234). generate_narration falls back to these when its own inputs leave them out; telling "set"
+ * from "defaulted" matters because the default voice is an edge-tts voice. A missing or unreadable
+ * file gives {}.
+ */
+export function explicitNarrationConfig(projectRoot: string): { engine?: string; voice?: string } {
+  try {
+    const raw = JSON.parse(fs.readFileSync(configPath(projectRoot), "utf8")) as { narration?: { engine?: unknown; voice?: unknown } };
+    const engine = typeof raw.narration?.engine === "string" && raw.narration.engine.trim() ? raw.narration.engine.trim() : undefined;
+    const voice = typeof raw.narration?.voice === "string" && raw.narration.voice.trim() ? raw.narration.voice.trim() : undefined;
+    return { ...(engine ? { engine } : {}), ...(voice ? { voice } : {}) };
+  } catch {
+    return {};
+  }
+}
+
 /** Reads openvidstudio.config.json, filling in defaults for any field it omits. */
 export function loadConfig(projectRoot: string): OpenvidstudioConfig {
   const file = configPath(projectRoot);

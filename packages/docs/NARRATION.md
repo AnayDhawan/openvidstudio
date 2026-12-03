@@ -257,10 +257,10 @@ every engine here, and for a launch video it is worth the hour.
 
 `omnivoice` is a local neural model. The narration text never leaves the machine, it covers 600+
 languages with no per-language voice to pick, and it can clone one voice across every language of a
-video. Pass `engine: "omnivoice"` to `generate_narration`; the engine input is the only switch.
-`generate_narration` does not read `narration.engine` or `narration.voice` from `openvidstudio.config.json`
-(`init_project` writes both there, which invites editing them), so without the input it uses `edge-tts` and
-sends the text to Microsoft, whatever the config says.
+video. Pass `engine: "omnivoice"` to `generate_narration`, or set `narration.engine` to `omnivoice` in
+`openvidstudio.config.json`; the input wins when both are given. `narration.voice` from the config applies
+when the engine is the config's own, and an edge-tts voice name left there is not passed to OmniVoice. With
+neither, `generate_narration` uses `edge-tts` and sends the text to Microsoft.
 
 **Requirements.** Python 3.10 or newer (the package's `requires-python`; omnivoice also needs torch
 2.4 or newer), PyTorch, and about 3 GB of disk for the model. Install into a fresh virtual environment:

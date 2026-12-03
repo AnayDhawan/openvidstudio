@@ -180,9 +180,9 @@ then `generate_narration` again with `overwrite: true`. Do all three before scaf
 scene: `fit_beats` changes the beat durations, and a scaffolded scene bakes its beat's
 duration into its camera keyframes.
 
-It uses edge-tts, which sends the text to Microsoft, unless you pass `engine: "omnivoice"`
-(local). It does not read `narration.engine` or `narration.voice` from the config, so
-editing the config does not switch the engine.
+It uses the `engine` input, else `narration.engine` from the config, else edge-tts, which
+sends the text to Microsoft. Set `narration.engine` to `omnivoice` or pass
+`engine: "omnivoice"` to keep the text local.
 
 ## 6b. Sound, only if the built-ins do not cover it
 

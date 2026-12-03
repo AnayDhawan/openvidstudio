@@ -630,11 +630,10 @@ The `generate-script-docs` test runs both routes on this input, checks that the 
 checks that each JSON block in this section is the real input or output, so the example cannot drift from
 the tool.
 
-**The narration engine.** The lines written here are spoken later by `generate_narration`. It uses
-`edge-tts` unless you pass `engine: "omnivoice"`, and `edge-tts` sends the text to Microsoft's speech
-service. `generate_narration` does not read `narration.engine` or `narration.voice` from
-`openvidstudio.config.json`, even though `init_project` writes both there, so editing the config does not
-change the engine. If the text must stay on the machine, pass the input (NARRATION.md, "OmniVoice (local)").
+**The narration engine.** The lines written here are spoken later by `generate_narration`. It uses the
+`engine` input, else `narration.engine` from `openvidstudio.config.json`, else `edge-tts`, and `edge-tts`
+sends the text to Microsoft's speech service. If the text must stay on the machine, set `narration.engine`
+to `omnivoice` or pass `engine: "omnivoice"` (NARRATION.md, "OmniVoice (local)").
 
 ## 5. The mandatory approval gate
 

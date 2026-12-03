@@ -55,6 +55,28 @@ if (ffmpeg.status !== 0) {
   check("the recording beat's scene plays the clip through OffthreadVideo", /OffthreadVideo/.test(fs.readFileSync(scene.path, "utf8")));
   runStitchComposition({ projectRoot: root, videoName: "demo" });
 
+  {
+    // The last frame of a beat as long as its clip asks for a time just past the clip's last frame
+    // (2.967 s against 2.9667 s here). The proxy holds the last frame there, as Remotion does.
+    const proxy = await bridge.startFrameProxy(path.join(root, "public"));
+    try {
+      const at = async (t) => {
+        const r = await fetch(`http://127.0.0.1:${proxy.port}/proxy?src=${encodeURIComponent("http://localhost/video/rec.mp4")}&time=${t}`);
+        return { status: r.status, type: r.headers.get("content-type") };
+      };
+      const mid = await at(1.5);
+      const end = await at(2.967);
+      const past = await at(9);
+      check("the frame proxy serves a PNG mid clip", mid.status === 200 && mid.type === "image/png");
+      check("...and at the beat's last frame, just past the clip's last frame", end.status === 200 && end.type === "image/png");
+      check("...and well past the end, holding the last frame", past.status === 200);
+      const none = await fetch(`http://127.0.0.1:${proxy.port}/proxy?src=${encodeURIComponent("http://localhost/video/nope.mp4")}&time=0`);
+      check("a clip that is not there is a 500 with a JSON error", none.status === 500 && /No clip at/.test((await none.json()).error));
+    } finally {
+      await proxy.close();
+    }
+  }
+
   const v = await runValidateScenesFull({ projectRoot: root, videoName: "demo", render: true, beatIds: ["rec"] });
   const skippedFinding = v.findings.find((f) => f.check === "render-skipped");
   if (skippedFinding) console.log(`    still skipped: ${skippedFinding.message.slice(0, 200)}`);

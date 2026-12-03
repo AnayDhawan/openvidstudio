@@ -286,9 +286,9 @@ export class RemotionBridgeProtocolError extends Error {
 export async function startFrameProxy(bundleDir: string): Promise<{ port: number; close: () => Promise<void> }> {
   const root = path.resolve(bundleDir);
   const cache = new Map<string, Buffer>();
-  const frameAt = (file: string, seconds: number): Promise<Buffer> =>
+  const extract = (file: string, seek: string[]): Promise<Buffer> =>
     new Promise((resolve, reject) => {
-      const ff = spawn("ffmpeg", ["-v", "error", "-ss", seconds.toFixed(3), "-i", file, "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"]);
+      const ff = spawn("ffmpeg", ["-v", "error", ...seek, "-i", file, "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"]);
       const out: Buffer[] = [];
       let err = "";
       ff.stdout.on("data", (d: Buffer) => out.push(d));
@@ -297,9 +297,14 @@ export async function startFrameProxy(bundleDir: string): Promise<{ port: number
       ff.on("close", (code) => {
         const png = Buffer.concat(out);
         if (code === 0 && png.length > 0) resolve(png);
-        else reject(new Error(`ffmpeg could not read a frame at ${seconds}s from ${file}: ${err.trim() || `exit ${code}`}`));
+        else reject(new Error(`ffmpeg could not read a frame (${seek.join(" ")}) from ${file}: ${err.trim() || `exit ${code}`}`));
       });
     });
+  // A request at or past the clip's last frame (frame 89 of a 3 s, 30 fps clip asks for 2.967 s,
+  // after the last frame's 2.9667 s) gets no frame from -ss. Remotion's own compositor holds the
+  // last frame there, so the proxy falls back to a frame from the clip's final tenth of a second.
+  const frameAt = (file: string, seconds: number): Promise<Buffer> =>
+    extract(file, ["-ss", seconds.toFixed(3)]).catch((err: Error) => extract(file, ["-sseof", "-0.1"]).catch(() => Promise.reject(err)));
 
   const server = http.createServer(async (req, res) => {
     const cors = { "Access-Control-Allow-Origin": "*" };

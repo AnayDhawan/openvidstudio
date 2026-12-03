@@ -114,6 +114,26 @@ jobs:
         run: pnpm --filter @openvidstudio/capture exec playwright install --with-deps chromium
       - if: steps.bump.outputs.bumped == 'true'
         run: node packages/mcp-server/scripts/manual-test.mjs validate-scenes render-stills validate-scenes-recording
+  # Every scene template rendered at the start, middle and end of its own camera move, in 16:9 and
+  # 9:16, with the crop and text-size checks run on each frame (#207). Prints a table of template by
+  # camera position. Linux only: the measurement is the browser's layout, not the OS.
+  camera-matrix:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @openvidstudio/capture build && pnpm --filter @openvidstudio/mcp-server build
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm --filter @openvidstudio/capture exec playwright install --with-deps chromium
+      - run: node packages/mcp-server/scripts/manual-test.mjs template-camera-matrix
   # The recording engine (Playwright video, the webm to mp4 transcode, ffprobe) differs most between
   # operating systems and is the path the render jobs never touch. This records a local fixture page
   # on each OS and checks the resolution, the duration and that the frames are not blank.

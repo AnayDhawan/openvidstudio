@@ -132,6 +132,12 @@ export interface RenderBeat {
   id: string;
   start: number;
   duration: number;
+  /**
+   * Absolute frames to measure instead of the default spread across the beat (10% to 90%), for a
+   * caller that needs specific moments, such as the start, middle and end of a camera move (#207).
+   * Frames outside the beat are clamped into it.
+   */
+  sampleFrames?: number[];
 }
 
 export interface RenderCheckInput {
@@ -170,6 +176,12 @@ interface TextProbe {
   overhangPx: number;
   /** Inside a data-ovs-hud element (ChapterHud): chrome, exempt from size and reading checks. */
   hud?: boolean;
+  /**
+   * Inside a data-ovs-chrome element: a window's own title bar or address bar (BrowserFrame,
+   * TerminalReplay, CodePanel). Held to the label minimum, and exempt from the crop, safe-area and
+   * reading checks, because a camera push into the content is meant to take the window edge with it.
+   */
+  chrome?: boolean;
   /** Furthest the text box reaches past the title-safe inset, in output pixels (0 if inside). */
   safeOverhangPx?: number;
   /** Largest share of the text box covered by a HUD element it is not part of, 0 to 1. */
@@ -231,12 +243,14 @@ function probePage(args: { safeX: number; safeY: number }): TextProbe[] {
     let hidden = false;
     let label = false;
     let hud = false;
+    let chrome = false;
     const clips: Box[] = [];
     for (let a: HTMLElement | null = el; a && a !== document.body; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.display === "none" || cs.visibility === "hidden") hidden = true;
       if (a.hasAttribute("data-ovs-label")) label = true;
       if (a.hasAttribute("data-ovs-hud")) hud = true;
+      if (a.hasAttribute("data-ovs-chrome")) chrome = true;
       opacity *= Number.parseFloat(cs.opacity);
       // An overflow clip inside the stage hides text on purpose (a scrolling terminal, a
       // masked reveal). The stage's own parent is the camera viewport and is the crop this
@@ -282,6 +296,7 @@ function probePage(args: { safeX: number; safeY: number }): TextProbe[] {
       croppedRatio,
       overhangPx,
       hud,
+      chrome,
       safeOverhangPx,
       hudOverlap,
       rgba,
@@ -516,7 +531,7 @@ export function judgeBeat(opts: {
   for (const probes of samples) {
     const seen = new Set<string>();
     for (const p of probes) {
-      if (p.inStage && p.opacity >= 0.5 && p.croppedRatio > CROP_RATIO && p.overhangPx > CROP_MIN_PX) {
+      if (p.inStage && !p.chrome && p.opacity >= 0.5 && p.croppedRatio > CROP_RATIO && p.overhangPx > CROP_MIN_PX) {
         seen.add(p.text);
       }
     }
@@ -539,7 +554,9 @@ export function judgeBeat(opts: {
   for (const probes of samples) {
     for (const p of probes) {
       if (p.hud) continue; // HUD chrome is deliberately small
-      const min = p.mono ? minimums.mono : p.label ? minimums.label : minimums.body;
+      // A run with no letter or digit (a check mark, an arrow, a bullet) is an icon, not something read.
+      if (!/[\p{L}\p{N}]/u.test(p.text)) continue;
+      const min = p.mono ? minimums.mono : p.label || p.chrome ? minimums.label : minimums.body;
       if (p.fontPx < min - 0.5) small.set(p.text, Math.min(small.get(p.text) ?? Infinity, p.fontPx));
     }
   }
@@ -559,7 +576,7 @@ export function judgeBeat(opts: {
 
   // Reading time: unique non-code text seen in the beat, against how long the beat is up.
   const unique = new Set<string>();
-  for (const probes of samples) for (const p of probes) if (!p.mono && !p.hud) unique.add(p.text);
+  for (const probes of samples) for (const p of probes) if (!p.mono && !p.hud && !p.chrome) unique.add(p.text);
   const words = [...unique].reduce((n, t) => n + wordsIn(t), 0);
   const seconds = beat.duration / fps;
   const needed = words / MAX_READING_WORDS_PER_SEC + READING_OVERHEAD_SEC;
@@ -596,7 +613,7 @@ export function judgeBeat(opts: {
   for (const probes of samples) {
     const seen = new Set<string>();
     for (const p of probes) {
-      if (!p.hud && p.opacity >= 0.5 && (p.safeOverhangPx ?? 0) > SAFE_SLOP_PX && p.overhangPx <= CROP_MIN_PX) seen.add(p.text);
+      if (!p.hud && !p.chrome && p.opacity >= 0.5 && (p.safeOverhangPx ?? 0) > SAFE_SLOP_PX && p.overhangPx <= CROP_MIN_PX) seen.add(p.text);
     }
     for (const t of seen) unsafe.set(t, (unsafe.get(t) ?? 0) + 1);
   }
@@ -679,6 +696,9 @@ export function judgeBeat(opts: {
 
 function sampleFrames(beat: RenderBeat): number[] {
   const last = Math.max(0, beat.duration - 1);
+  if (beat.sampleFrames && beat.sampleFrames.length > 0) {
+    return [...new Set(beat.sampleFrames.map((f) => Math.min(beat.start + last, Math.max(beat.start, Math.round(f)))))];
+  }
   const frames = SAMPLE_FRACTIONS.map((f) => beat.start + Math.min(last, Math.round(beat.duration * f)));
   return [...new Set(frames)];
 }

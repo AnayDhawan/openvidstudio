@@ -113,10 +113,10 @@ export const RepoCta: React.FC<{
               {owner} <span style={{ color: color.textSecondary }}>/</span> {name}
             </div>
           </div>
-          <div style={{ marginTop: 20, fontSize: 23, color: color.textSecondary, lineHeight: 1.5 }}>
+          <div style={{ marginTop: 20, fontSize: 26, color: color.textSecondary, lineHeight: 1.5 }}>
             {description}
           </div>
-          <div style={{ display: "flex", gap: 24, marginTop: 22, fontSize: 19, color: color.textSecondary }}>
+          <div data-ovs-label="" style={{ display: "flex", gap: 24, marginTop: 22, fontSize: 19, color: color.textSecondary }}>
             {chips.map((c, i) => (
               <span key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {i === 0 ? <span style={{ width: 12, height: 12, borderRadius: 6, background: "#3178C6" }} /> : null}

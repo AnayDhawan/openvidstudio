@@ -27,7 +27,7 @@ const Side: React.FC<{ tag: string; title: string; accent: string; body: string 
   >
     <span style={{ fontFamily: monoStack(), fontSize: 20, color: accent }}>{tag}</span>
     <span style={{ fontFamily: monoStack(), fontSize: 34, color: color.textPrimary }}>{title}</span>
-    <span style={{ fontFamily: uiStack(), fontSize: 24, lineHeight: 1.45, color: color.textSecondary }}>{body}</span>
+    <span style={{ fontFamily: uiStack(), fontSize: 26, lineHeight: 1.45, color: color.textSecondary }}>{body}</span>
   </div>
 );
 

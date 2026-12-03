@@ -1,0 +1,1967 @@
+{
+  "generatedFrom": [
+    "packages/core/src/index.ts",
+    "packages/docs/API.md"
+  ],
+  "primitives": [
+    {
+      "name": "CameraRig",
+      "kind": "visual",
+      "source": "packages/core/src/camera.tsx",
+      "line": 105,
+      "api": {
+        "heading": "CameraRig, useCamera",
+        "anchor": "camerarig-usecamera"
+      },
+      "summary": "CinematicScene sets these up for you. Reach for them only when building a scene that needs the camera state directly.",
+      "props": [],
+      "propsText": null,
+      "clip": "img/primitives/cinematic-scene.mp4",
+      "poster": "img/primitives/cinematic-scene.jpg",
+      "shownWith": [
+        "CinematicScene"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Layer",
+      "kind": "visual",
+      "source": "packages/core/src/camera.tsx",
+      "line": 177,
+      "api": {
+        "heading": "Layer",
+        "anchor": "layer"
+      },
+      "summary": "Depth is a place in space. A layer is moved back (or forward) by depth * 170 px and scaled about the stage centre so it looks the same size, so with the camera still on the stage centre every depth shows the same picture. When the camera pans, the rig's perspective does the rest: a layer at depth 1 moves 0.89 as...",
+      "props": [
+        {
+          "name": "depth",
+          "type": "number",
+          "default": "0",
+          "notes": "Distance from the focal plane. 0 is the focal plane, positive is behind it, negative is in front"
+        },
+        {
+          "name": "maxBlur",
+          "type": "number",
+          "default": "10",
+          "notes": "Blur in px at"
+        },
+        {
+          "name": "style",
+          "type": "CSSProperties",
+          "default": "",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/layer.mp4",
+      "poster": "img/primitives/layer.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "DirectedShot",
+      "kind": "visual",
+      "source": "packages/core/src/DirectedShot.tsx",
+      "line": 160,
+      "api": {
+        "heading": "DirectedShot",
+        "anchor": "directedshot"
+      },
+      "summary": "A nested camera rig that turns a flat capture into a directed move: a push-in on one point, an optional tilt, optional depth of field and motion blur, handheld sway, and a cursor, all in the capture's own pixel space. It owns its own CameraRig, so it sits inside a CinematicScene (or anywhere) without touching...",
+      "props": [
+        {
+          "name": "src",
+          "type": "string",
+          "default": "",
+          "notes": "Image URL, usually staticFile(\"images/<beat>.png\"). Use children for anything else"
+        },
+        {
+          "name": "focus",
+          "type": "{ x, y }",
+          "default": "the middle",
+          "notes": "The point in the capture, in capture pixels, the move pushes into"
+        },
+        {
+          "name": "push",
+          "type": "number",
+          "default": "1.4",
+          "notes": "End zoom relative to fitting the whole capture in the box. 1 holds the full frame. Keep it at or under 1.6 when the capture has text"
+        },
+        {
+          "name": "shot",
+          "type": "ShotName",
+          "default": "",
+          "notes": "A named move (see Shots below). It supplies zoom, start and end position, tilt, easing and length; push, tilt and move given explicitly win"
+        },
+        {
+          "name": "tilt",
+          "type": "{ x?, y?, z? }",
+          "default": "",
+          "notes": "Rotation in degrees at the end of the move. 2 to 6 reads as depth"
+        },
+        {
+          "name": "move",
+          "type": "{ from?, to?, easing? }",
+          "default": "0 to 90",
+          "notes": "Frames, local to the scene. Defaults to E.cinematic; a shot sets its own length"
+        },
+        {
+          "name": "depthOfField",
+          "type": "number",
+          "default": "0",
+          "notes": "Blur in px away from the focal point. Off by default: blur smears product text. Never use it on a shot whose text has to be read"
+        },
+        {
+          "name": "protect",
+          "type": "{ x, y, width, height }[]",
+          "default": "",
+          "notes": "Regions of the capture, in capture pixels, that stay sharp under depthOfField. Hard edged, and they follow the camera through a push and a tilt"
+        },
+        {
+          "name": "rackTo",
+          "type": "{ x, y }",
+          "default": "",
+          "notes": "Rack focus: the sharp region slides from focus to this point, in capture pixels, across the move"
+        },
+        {
+          "name": "blur",
+          "type": "boolean | { shutterAngle?, samples? }",
+          "default": "on for whip, else off",
+          "notes": "Motion blur while the camera moves, and only then. true is a 180 degree shutter with 8 samples. Costs samples times the render work for those frames"
+        },
+        {
+          "name": "handheld",
+          "type": "number",
+          "default": "0",
+          "notes": "Handheld sway, the largest drift in px at 1080p. 3 to 8 reads as a person holding the camera"
+        },
+        {
+          "name": "shake",
+          "type": "number[]",
+          "default": "",
+          "notes": "Local frames of impacts. The shot jolts 12px (at 1080p) on each and settles within about 24 frames"
+        },
+        {
+          "name": "cursor",
+          "type": "{ path, clicks? }",
+          "default": "",
+          "notes": "A CursorActor path and click frames, in capture pixels. The cursor sits above the blur layers and is never blurred"
+        },
+        {
+          "name": "captureWidth, captureHeight",
+          "type": "number",
+          "default": "1920, 1080",
+          "notes": "The capture's natural size"
+        },
+        {
+          "name": "width, height",
+          "type": "number",
+          "default": "the composition",
+          "notes": "The box the shot fills"
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/directed-shot.mp4",
+      "poster": "img/primitives/directed-shot.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "LayeredShot",
+      "kind": "visual",
+      "source": "packages/core/src/LayeredShot.tsx",
+      "line": 52,
+      "api": {
+        "heading": "LayeredShot",
+        "anchor": "layeredshot"
+      },
+      "summary": "A DirectedShot whose picture is a stack of layers instead of one flat image: a background plus the elements that float above it, each at its own depth, so a push and a tilt make them slide against each other. At rest the stack composites to the same picture as the flat capture. Takes every DirectedShot prop...",
+      "props": [
+        {
+          "name": "manifest",
+          "type": "{ width, height, background, layers }",
+          "default": "",
+          "notes": "The capture's size, the flat background URL and the layers"
+        },
+        {
+          "name": "background, layers",
+          "type": "string, ShotLayer[]",
+          "default": "",
+          "notes": "Instead of manifest; give captureWidth and captureHeight too"
+        },
+        {
+          "name": "backgroundDepth",
+          "type": "number",
+          "default": "1",
+          "notes": "Depth of the background plane, a notch behind the focal plane"
+        },
+        {
+          "name": "maxBlur",
+          "type": "number",
+          "default": "0",
+          "notes": "Blur per unit of depth, in px. Off, because the layers are real UI"
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/layered-shot.mp4",
+      "poster": "img/primitives/layered-shot.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "MotionBlur",
+      "kind": "visual",
+      "source": "packages/core/src/motionBlur.tsx",
+      "line": 18,
+      "api": {
+        "heading": "MotionBlur",
+        "anchor": "motionblur"
+      },
+      "summary": "Wraps children in Remotion's CameraMotionBlur, but only for the frames of a window. Outside it the children render directly, as if the wrapper were not there.",
+      "props": [
+        {
+          "name": "from",
+          "type": "number",
+          "default": "0",
+          "notes": "First frame of the window, local to the scene"
+        },
+        {
+          "name": "to",
+          "type": "number",
+          "default": "never",
+          "notes": "Last frame of the window, inclusive"
+        },
+        {
+          "name": "shutterAngle",
+          "type": "number",
+          "default": "180",
+          "notes": "Degrees, 0 to 360. Larger smears more"
+        },
+        {
+          "name": "samples",
+          "type": "number",
+          "default": "8",
+          "notes": "Sub-frame renders blended. More is smoother and slower"
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/motion-blur.mp4",
+      "poster": "img/primitives/motion-blur.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "MusicClockProvider",
+      "kind": "provider",
+      "source": "packages/core/src/musicClock.tsx",
+      "line": 153,
+      "api": {
+        "heading": "Music clock",
+        "anchor": "music-clock"
+      },
+      "summary": "The score's grid as scene-local frames, so a cut, a reveal or a glow can land on the music. stitch_composition copies the bed's <stem>.cues.json next to the composition and mounts MusicClockProvider with each beat's start frame; a scene just asks for its own beat.",
+      "props": [],
+      "propsText": null,
+      "clip": "img/primitives/music-clock.mp4",
+      "poster": "img/primitives/music-clock.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "NarrationWordsProvider",
+      "kind": "provider",
+      "source": "packages/core/src/narrationWords.tsx",
+      "line": 48,
+      "api": {
+        "heading": "Narration words",
+        "anchor": "narration-words"
+      },
+      "summary": "When each word of a beat's narration is said, for a scene that points at the word being spoken. generate_narration (edge-tts engine) writes public/audio/vo/<beatId>.words.json, stitch_composition copies it next to the composition and mounts it with NarrationWordsProvider. See NARRATION.md.",
+      "props": [],
+      "propsText": null,
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": null,
+      "note": "No picture of its own: it hands word timings to useNarrationWords, which a scene uses to time text to the voice."
+    },
+    {
+      "name": "TypingSfx",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 23,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "The typing recording, played across each typed run",
+      "props": [],
+      "propsText": "charFrames, volume? (1)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/click.wav",
+      "note": null
+    },
+    {
+      "name": "Click",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 63,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "Cursor click",
+      "props": [],
+      "propsText": "at, volume?",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/click.wav",
+      "note": null
+    },
+    {
+      "name": "Whoosh",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 72,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "Camera move or cut",
+      "props": [],
+      "propsText": "at, volume?",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/whoosh.wav",
+      "note": null
+    },
+    {
+      "name": "Blip",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 81,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "UI reveal",
+      "props": [],
+      "propsText": "at, volume? (0.3)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/blip.wav",
+      "note": null
+    },
+    {
+      "name": "SuccessChime",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 90,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "Completion",
+      "props": [],
+      "propsText": "at, volume? (0.35)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/success.wav",
+      "note": null
+    },
+    {
+      "name": "Bell",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 100,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "Heavier completion",
+      "props": [],
+      "propsText": "at, volume? (0.3)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/bell.wav",
+      "note": null
+    },
+    {
+      "name": "SoftClick",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 110,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "A quieter, rounder click, for a cursor move that should not draw attention",
+      "props": [],
+      "propsText": "at, volume? (0.35)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/click_soft.wav",
+      "note": null
+    },
+    {
+      "name": "Bong",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 120,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "Warm mallet accent, for a reveal that wants a note rather than a click",
+      "props": [],
+      "propsText": "at, volume? (0.3)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/bong.wav",
+      "note": null
+    },
+    {
+      "name": "Drop",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 130,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "Low soft thud, for a card, panel or stat landing in place",
+      "props": [],
+      "propsText": "at, volume? (0.3)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/drop.wav",
+      "note": null
+    },
+    {
+      "name": "MusicBed",
+      "kind": "sound",
+      "source": "packages/core/src/sfx.tsx",
+      "line": 146,
+      "api": {
+        "heading": "Sound",
+        "anchor": "sound"
+      },
+      "summary": "Ambient bed, loops",
+      "props": [],
+      "propsText": "durationInFrames, volume? (0.16)",
+      "clip": null,
+      "poster": null,
+      "shownWith": [],
+      "sound": "sfx/music-bed.mp3",
+      "note": null
+    },
+    {
+      "name": "FilmGrain",
+      "kind": "visual",
+      "source": "packages/core/src/look.tsx",
+      "line": 19,
+      "api": {
+        "heading": "Look pass",
+        "anchor": "look-pass"
+      },
+      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "props": [],
+      "propsText": null,
+      "clip": "img/primitives/look-pass.mp4",
+      "poster": "img/primitives/look-pass.jpg",
+      "shownWith": [
+        "LookPass",
+        "Vignette",
+        "ColorGrade"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Vignette",
+      "kind": "visual",
+      "source": "packages/core/src/look.tsx",
+      "line": 41,
+      "api": {
+        "heading": "Look pass",
+        "anchor": "look-pass"
+      },
+      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "props": [],
+      "propsText": null,
+      "clip": "img/primitives/look-pass.mp4",
+      "poster": "img/primitives/look-pass.jpg",
+      "shownWith": [
+        "LookPass",
+        "FilmGrain",
+        "ColorGrade"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "ColorGrade",
+      "kind": "visual",
+      "source": "packages/core/src/look.tsx",
+      "line": 55,
+      "api": {
+        "heading": "Look pass",
+        "anchor": "look-pass"
+      },
+      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "props": [],
+      "propsText": null,
+      "clip": "img/primitives/look-pass.mp4",
+      "poster": "img/primitives/look-pass.jpg",
+      "shownWith": [
+        "LookPass",
+        "FilmGrain",
+        "Vignette"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "LookPass",
+      "kind": "visual",
+      "source": "packages/core/src/look.tsx",
+      "line": 80,
+      "api": {
+        "heading": "Look pass",
+        "anchor": "look-pass"
+      },
+      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "props": [],
+      "propsText": null,
+      "clip": "img/primitives/look-pass.mp4",
+      "poster": "img/primitives/look-pass.jpg",
+      "shownWith": [
+        "FilmGrain",
+        "Vignette",
+        "ColorGrade"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "CinematicScene",
+      "kind": "visual",
+      "source": "packages/core/src/CinematicScene.tsx",
+      "line": 10,
+      "api": {
+        "heading": "CinematicScene",
+        "anchor": "cinematicscene"
+      },
+      "summary": "Wraps every scene. Grain, vignette and colour grade are always on, and the camera rig lives inside it. Nothing renders outside one.",
+      "props": [
+        {
+          "name": "camera",
+          "type": "CamKeyframe[]",
+          "default": "required",
+          "notes": "At least two, or nothing moves"
+        },
+        {
+          "name": "stageWidth",
+          "type": "number",
+          "default": "composition width",
+          "notes": "1920 in 16:9, 1080 in a 9:16 reel. Camera x/y are in stage px, so the centre is 960,540 or 540,960"
+        },
+        {
+          "name": "stageHeight",
+          "type": "number",
+          "default": "composition height",
+          "notes": ""
+        },
+        {
+          "name": "variant",
+          "type": "\"dark\" | \"light\"",
+          "default": "\"dark\"",
+          "notes": ""
+        },
+        {
+          "name": "grain",
+          "type": "number",
+          "default": "0.05",
+          "notes": ""
+        },
+        {
+          "name": "vignette",
+          "type": "number",
+          "default": "0.32",
+          "notes": ""
+        },
+        {
+          "name": "overlay",
+          "type": "ReactNode",
+          "default": "",
+          "notes": "Screen space, not camera transformed. Captions and title cards go here"
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "default": "required",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/cinematic-scene.mp4",
+      "poster": "img/primitives/cinematic-scene.jpg",
+      "shownWith": [
+        "CameraRig"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "BrowserFrame",
+      "kind": "visual",
+      "source": "packages/core/src/DeviceFrame.tsx",
+      "line": 9,
+      "api": {
+        "heading": "BrowserFrame",
+        "anchor": "browserframe"
+      },
+      "summary": "Chrome bar is 56px, so height must be the capture height plus 56 or the page is letterboxed. scaffold_scene computes this from the real PNG for you.",
+      "props": [
+        {
+          "name": "url",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "default": "1360",
+          "notes": ""
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "default": "850",
+          "notes": ""
+        },
+        {
+          "name": "dark",
+          "type": "boolean",
+          "default": "true",
+          "notes": ""
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "default": "required",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/browser-frame.mp4",
+      "poster": "img/primitives/browser-frame.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "TitleSlam",
+      "kind": "visual",
+      "source": "packages/core/src/KineticText.tsx",
+      "line": 17,
+      "api": {
+        "heading": "TitleSlam",
+        "anchor": "titleslam"
+      },
+      "summary": "Per word entrance. Renders nothing before at. sfx adds a blip per word; it is off by default because a blip every few frames sounds like a ticking clock under a title.",
+      "props": [
+        {
+          "name": "text",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "fontSize",
+          "type": "number",
+          "default": "120",
+          "notes": ""
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "color.textPrimary",
+          "notes": ""
+        },
+        {
+          "name": "glowColor",
+          "type": "string",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "align",
+          "type": "\"center\" | \"left\"",
+          "default": "\"center\"",
+          "notes": ""
+        },
+        {
+          "name": "sfx",
+          "type": "boolean",
+          "default": "false",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/title-slam.mp4",
+      "poster": "img/primitives/title-slam.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Caption",
+      "kind": "visual",
+      "source": "packages/core/src/KineticText.tsx",
+      "line": 128,
+      "api": {
+        "heading": "Caption",
+        "anchor": "caption"
+      },
+      "summary": "Sits 84px from the chosen edge. Put it in overlay, not children. Vary position from scene to scene; the same spot in every scene covers the same part of the product every time.",
+      "props": [
+        {
+          "name": "text",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "out",
+          "type": "number",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "fontSize",
+          "type": "number",
+          "default": "34",
+          "notes": ""
+        },
+        {
+          "name": "position",
+          "type": "\"bottom\" | \"top\" | \"left\" | \"right\" | \"auto\"",
+          "default": "\"bottom\"",
+          "notes": ""
+        },
+        {
+          "name": "avoid",
+          "type": "{ x, y, width, height }",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "lang",
+          "type": "string",
+          "default": "from the text",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/caption.mp4",
+      "poster": "img/primitives/caption.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "TerminalReplay",
+      "kind": "visual",
+      "source": "packages/core/src/TerminalReplay.tsx",
+      "line": 91,
+      "api": {
+        "heading": "TerminalReplay",
+        "anchor": "terminalreplay"
+      },
+      "summary": "Terminals are always this component, never a screen recording of a terminal.",
+      "props": [
+        {
+          "name": "steps",
+          "type": "TermStep[]",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "default": "\"Project\"",
+          "notes": ""
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "default": "1280",
+          "notes": ""
+        },
+        {
+          "name": "fontSize",
+          "type": "number",
+          "default": "26",
+          "notes": ""
+        },
+        {
+          "name": "cps",
+          "type": "number",
+          "default": "16",
+          "notes": "characters per second"
+        },
+        {
+          "name": "sfx",
+          "type": "boolean",
+          "default": "true",
+          "notes": ""
+        },
+        {
+          "name": "trailingPrompt",
+          "type": "boolean",
+          "default": "true",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/terminal-replay.mp4",
+      "poster": "img/primitives/terminal-replay.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "CodePanel",
+      "kind": "visual",
+      "source": "packages/core/src/CodePanel.tsx",
+      "line": 24,
+      "api": {
+        "heading": "CodePanel",
+        "anchor": "codepanel"
+      },
+      "summary": "A diff is a CodePanel with marks. scaffold_scene's code-diff template builds one from a unified diff:",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "lines",
+          "type": "CodeLine[]",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "default": "860",
+          "notes": ""
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "default": "640",
+          "notes": ""
+        },
+        {
+          "name": "fontSize",
+          "type": "number",
+          "default": "22",
+          "notes": ""
+        },
+        {
+          "name": "scroll",
+          "type": "number",
+          "default": "0",
+          "notes": "px translateY, drive with a tween"
+        },
+        {
+          "name": "highlight",
+          "type": "number[]",
+          "default": "[]",
+          "notes": "0-based line indexes"
+        },
+        {
+          "name": "marks",
+          "type": "(\"add\" | \"remove\" | null)[]",
+          "default": "",
+          "notes": "Per line, for a diff: \"add\" tints the row in the success token and shows a +, \"remove\" the danger token and a -. A panel with no marks draws exactly as before. In diff mode the line numbers and cm tokens use the textSecondary token so they stay readable"
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/code-panel.mp4",
+      "poster": "img/primitives/code-panel.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "ChecklistPanel",
+      "kind": "visual",
+      "source": "packages/core/src/ChecklistPanel.tsx",
+      "line": 18,
+      "api": {
+        "heading": "ChecklistPanel",
+        "anchor": "checklistpanel"
+      },
+      "summary": "flipAt is an absolute scene frame.",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "default": "\"Community Standards\"",
+          "notes": ""
+        },
+        {
+          "name": "items",
+          "type": "ChecklistItem[]",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "default": "760",
+          "notes": ""
+        },
+        {
+          "name": "fontSize",
+          "type": "number",
+          "default": "27",
+          "notes": ""
+        },
+        {
+          "name": "sfx",
+          "type": "boolean",
+          "default": "true",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/checklist-panel.mp4",
+      "poster": "img/primitives/checklist-panel.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "CursorActor",
+      "kind": "visual",
+      "source": "packages/core/src/CursorActor.tsx",
+      "line": 62,
+      "api": {
+        "heading": "CursorActor",
+        "anchor": "cursoractor"
+      },
+      "summary": "Coordinates are stage space. Movement is eased automatically; never linear. Each segment bows sideways by up to 6% of its length (the side alternates from one segment to the next) and swings 2.5% of its length past the target before settling, so the cursor moves like a hand. Progress along the segment still follows...",
+      "props": [
+        {
+          "name": "path",
+          "type": "CursorKeyframe[]",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "clicks",
+          "type": "number[]",
+          "default": "[]",
+          "notes": "frames where a click ring fires"
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "default": "1.6",
+          "notes": ""
+        },
+        {
+          "name": "sfx",
+          "type": "boolean",
+          "default": "true",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/cursor-actor.mp4",
+      "poster": "img/primitives/cursor-actor.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "RepoCta",
+      "kind": "visual",
+      "source": "packages/core/src/RepoCta.tsx",
+      "line": 18,
+      "api": {
+        "heading": "RepoCta",
+        "anchor": "repocta"
+      },
+      "summary": "A whole scene, not a panel. Do not wrap it in a CinematicScene; it brings its own. No star action by default. Laid out from the composition size, so the card is centred in 1920x1080 and in a 1080x1920 reel.",
+      "props": [
+        {
+          "name": "owner",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "chips",
+          "type": "string[]",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "titleText",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "durationInFrames",
+          "type": "number",
+          "default": "270",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/repo-cta.mp4",
+      "poster": "img/primitives/repo-cta.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Words",
+      "kind": "visual",
+      "source": "packages/core/src/kinetic.tsx",
+      "line": 18,
+      "api": {
+        "heading": "Words",
+        "anchor": "words"
+      },
+      "summary": "Per-word masked reveal. Never a plain opacity fade (STYLE.md): each word clips in from below on its own stagger, and clips back out the same way if out is set.",
+      "props": [
+        {
+          "name": "text",
+          "type": "string",
+          "default": "required",
+          "notes": "Split on spaces, one reveal per word"
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "required",
+          "notes": "Frame the first word starts"
+        },
+        {
+          "name": "out",
+          "type": "number",
+          "default": "",
+          "notes": "Frame the exit starts. Omit to leave the line on screen"
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "default": "72",
+          "notes": ""
+        },
+        {
+          "name": "weight",
+          "type": "number",
+          "default": "800",
+          "notes": ""
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "color.textPrimary",
+          "notes": ""
+        },
+        {
+          "name": "accent",
+          "type": "Record<number, string>",
+          "default": "{}",
+          "notes": "Word index to accent colour, for one word landing harder than the rest"
+        },
+        {
+          "name": "stagger",
+          "type": "number",
+          "default": "",
+          "notes": "Frames between word starts. Explicit value always wins"
+        },
+        {
+          "name": "design",
+          "type": "DesignSystem",
+          "default": "",
+          "notes": "Without stagger, reads design.motion.staggerMs at the composition's fps; with neither, falls back to 3 frames"
+        },
+        {
+          "name": "align",
+          "type": "\"left\" | \"center\" | \"right\"",
+          "default": "\"left\"",
+          "notes": ""
+        },
+        {
+          "name": "font, tracking, lineHeight, maxWidth, glow, italic, style",
+          "type": "",
+          "default": "",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/words.mp4",
+      "poster": "img/primitives/words.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Caret",
+      "kind": "visual",
+      "source": "packages/core/src/kinetic.tsx",
+      "line": 133,
+      "api": {
+        "heading": "Caret",
+        "anchor": "caret"
+      },
+      "summary": "Blinking text caret, sized to a line height. Pair with useTyped for a typed line.",
+      "props": [
+        {
+          "name": "h",
+          "type": "number",
+          "default": "40",
+          "notes": ""
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "color.textPrimary",
+          "notes": ""
+        },
+        {
+          "name": "blink",
+          "type": "boolean",
+          "default": "true",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/caret.mp4",
+      "poster": "img/primitives/caret.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "DotText",
+      "kind": "visual",
+      "source": "packages/core/src/pixel.tsx",
+      "line": 88,
+      "api": {
+        "heading": "DotText",
+        "anchor": "dottext"
+      },
+      "summary": "5x7 dot-matrix text, built pixel by pixel rather than drawn with a font file.",
+      "props": [
+        {
+          "name": "text",
+          "type": "string",
+          "default": "required",
+          "notes": "Uppercased; unsupported characters render as a blank cell"
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "px",
+          "type": "number",
+          "default": "14",
+          "notes": "px per cell"
+        },
+        {
+          "name": "colors",
+          "type": "string[] | \"cycle\"",
+          "default": "\"cycle\"",
+          "notes": "\"cycle\" uses the token/design accent, accentAlt, success, warn four"
+        },
+        {
+          "name": "solid",
+          "type": "string",
+          "default": "",
+          "notes": "Overrides colors with one flat colour for every pixel"
+        },
+        {
+          "name": "build",
+          "type": "\"scatter\" | \"wipe\" | \"none\"",
+          "default": "\"wipe\"",
+          "notes": ""
+        },
+        {
+          "name": "out",
+          "type": "number",
+          "default": "",
+          "notes": "Frame the exit starts"
+        },
+        {
+          "name": "glow",
+          "type": "number",
+          "default": "0.6",
+          "notes": ""
+        },
+        {
+          "name": "seed",
+          "type": "number",
+          "default": "3",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/dot-text.mp4",
+      "poster": "img/primitives/dot-text.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "PixelLogo",
+      "kind": "visual",
+      "source": "packages/core/src/pixel.tsx",
+      "line": 164,
+      "api": {
+        "heading": "PixelLogo",
+        "anchor": "pixellogo"
+      },
+      "summary": "Assembles a pixel-grid logo from its own rect shapes, each flying in from a ring around the mark (build=\"scatter\") or rendered flat (build=\"none\"). The ring's centre and spread come from the shapes' own bounding box, so this works for any pixel-grid logo.",
+      "props": [
+        {
+          "name": "shapes",
+          "type": "PixelShape[]",
+          "default": "required",
+          "notes": "{ x, y, width, height, color }, the same shape extract_brand already produces for an SVG rect"
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "default": "1",
+          "notes": "Output px per source (viewBox) unit"
+        },
+        {
+          "name": "build",
+          "type": "\"scatter\" | \"none\"",
+          "default": "\"scatter\"",
+          "notes": ""
+        },
+        {
+          "name": "glow",
+          "type": "number",
+          "default": "0.9",
+          "notes": ""
+        },
+        {
+          "name": "out",
+          "type": "number",
+          "default": "",
+          "notes": "Frame the exit starts"
+        },
+        {
+          "name": "seed",
+          "type": "number",
+          "default": "5",
+          "notes": ""
+        },
+        {
+          "name": "style",
+          "type": "CSSProperties",
+          "default": "",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/pixel-logo.mp4",
+      "poster": "img/primitives/pixel-logo.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "PixelWipe",
+      "kind": "visual",
+      "source": "packages/core/src/pixel.tsx",
+      "line": 236,
+      "api": {
+        "heading": "PixelWipe",
+        "anchor": "pixelwipe"
+      },
+      "summary": "Transition pair, pixel-grid's natural home but usable standalone. Call both ends of a cut with the same cell/seed so the out and the following in read as one continuous move across the cut.",
+      "props": [
+        {
+          "name": "mode",
+          "type": "\"in\" | \"out\"",
+          "default": "required",
+          "notes": "\"in\": starts fully covered, clears. \"out\": finishes covered at the scene's last frame"
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "",
+          "notes": "Defaults to frame 0 (in) or durationInFrames - dur - 1 (out)"
+        },
+        {
+          "name": "dur",
+          "type": "number",
+          "default": "12",
+          "notes": ""
+        },
+        {
+          "name": "cell",
+          "type": "number",
+          "default": "60",
+          "notes": ""
+        },
+        {
+          "name": "seed",
+          "type": "number",
+          "default": "1",
+          "notes": ""
+        },
+        {
+          "name": "bg, tint",
+          "type": "",
+          "default": "",
+          "notes": "Default to design's colours if design is passed, else the package tokens"
+        },
+        {
+          "name": "design",
+          "type": "DesignSystem",
+          "default": "",
+          "notes": "Optional; only informs the default tint and background"
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/pixel-wipe.mp4",
+      "poster": "img/primitives/pixel-wipe.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Atmosphere",
+      "kind": "visual",
+      "source": "packages/core/src/atmosphere.tsx",
+      "line": 12,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "Soft drifting radial colour fields behind everything, one blob per colour",
+      "props": [],
+      "propsText": "intensity? (1), colors?, seed? (2)",
+      "clip": "img/primitives/atmosphere.mp4",
+      "poster": "img/primitives/atmosphere.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "DotGrid",
+      "kind": "visual",
+      "source": "packages/core/src/atmosphere.tsx",
+      "line": 51,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "Faint texture pass behind a constructed (non-capture) panel. Covers the whole frame by default, 1080x1920 included",
+      "props": [],
+      "propsText": "gap? (36), color? (#ffffff), opacity? (0.05), w?, h? (composition size)",
+      "clip": "img/primitives/dot-grid.mp4",
+      "poster": "img/primitives/dot-grid.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Flash",
+      "kind": "visual",
+      "source": "packages/core/src/atmosphere.tsx",
+      "line": 76,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "Brief exposure flash on a hard hit",
+      "props": [],
+      "propsText": "at, color? (#ffffff), strength? (0.55), dur? (10)",
+      "clip": "img/primitives/flash.mp4",
+      "poster": "img/primitives/flash.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Black",
+      "kind": "visual",
+      "source": "packages/core/src/atmosphere.tsx",
+      "line": 89,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "Holds solid black. Omit to to hold forever",
+      "props": [],
+      "propsText": "from, to?",
+      "clip": "img/primitives/black.mp4",
+      "poster": "img/primitives/black.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Letterbox",
+      "kind": "visual",
+      "source": "packages/core/src/atmosphere.tsx",
+      "line": 100,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "Bars for a cinematic moment. amount scales the bar height, 1 = 64/1080 of the frame height (64px at 1080, about 114px at 1920 tall)",
+      "props": [],
+      "propsText": "amount? (1)",
+      "clip": "img/primitives/letterbox.mp4",
+      "poster": "img/primitives/letterbox.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "AnimatedBeams",
+      "kind": "visual",
+      "source": "packages/core/src/AnimatedBeams.tsx",
+      "line": 108,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "A light that travels along lines joining anchor points, for architecture and flow beats. Frame-driven: no CSS animation, no randomness, so a still at any frame is exactly what the video shows. cycle is the frames one trip takes, stagger ripples a chain, connections: [[0, 1], [0, 2]] fans out from one anchor, and a positive curvature bows each line to the left of its direction of travel. The beam runs the accent to accentAlt tokens, read at render time, so it takes a brand's palette. It draws in stage pixels, so mount it inside the camera stage, over the nodes it joins",
+      "props": [],
+      "propsText": "anchors (2 or more { x, y } in stage px), connections? (index pairs, default each anchor to the next), at? (0), cycle? (60), loop? (true), gap? (12), stagger? (0), curvature? (0.2), strokeWidth? (4), beamLength? (0.25), trackOpacity? (0.18), reverse?, colors?, easing? (E.drift), width?, height? (1920x1080)",
+      "clip": "img/primitives/animated-beams.mp4",
+      "poster": "img/primitives/animated-beams.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Spotlight",
+      "kind": "visual",
+      "source": "packages/core/src/Spotlight.tsx",
+      "line": 123,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "A pool of light that sits on a point or travels a path, to pull the eye to one place or as a cursor glow. \"glow\" adds light over the picture (blend mode screen); \"dim\" darkens everything outside the circle, the stage-spotlight look. Frame-driven: no CSS animation, hover or randomness, so two renders of one frame are identical. The glow is the accent token and the dim is the bg0 token, read at render time, so both follow a brand. Mount it above the picture it lights, in overlay for frame pixels or in the stage for stage pixels. Use spotlightPosition(path, frame) to read where it is at a frame, for a caption or a cursor that should follow it",
+      "props": [],
+      "propsText": "path ({ frame, x, y } keyframes; one point holds still), mode? (\"glow\" or \"dim\", default \"glow\"), radius? (280), intensity? (0.55 glow, 0.7 dim), softness? (0.6), at? (0), fadeIn? (12), out?, fadeOut? (12), glowColor?, easing? (E.cinematic)",
+      "clip": "img/primitives/spotlight.mp4",
+      "poster": "img/primitives/spotlight.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Marquee",
+      "kind": "visual",
+      "source": "packages/core/src/Marquee.tsx",
+      "line": 84,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "A scrolling row or column of logos, stats or feature names that loops. Frame-driven, and seamless at any duration: the content is repeats of one set n * (itemSize + gap) px long, the offset is that distance times the phase of a period frame loop, so frame f and frame f + period are the same picture byte for byte. fitToBeat rounds period so the beat (the Sequence's length) is a whole number of loops and the last frame joins the first; fitMarqueePeriod(frames, approx) does the same arithmetic for a caller that sets period itself. itemSize is fixed on purpose: the loop length has to be known to be exact. A string item is a text chip in the panel, border and text tokens and the UI font stack, read at render time, so it follows a brand; any other node is drawn as given in a cell of itemSize",
+      "props": [],
+      "propsText": "items (strings, or any nodes), itemSize (px along the scroll, required), gap? (40), period? (120 frames per loop), at? (0), direction? (\"left\", \"right\", \"up\", \"down\"), fitToBeat? (false), length? (the composition's), thickness?, edgeFade? (0), style?",
+      "clip": "img/primitives/marquee.mp4",
+      "poster": "img/primitives/marquee.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Window",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 16,
+      "api": {
+        "heading": "Window",
+        "anchor": "window"
+      },
+      "summary": "",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "default": "",
+          "notes": "Omit for no title bar"
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "light",
+          "type": "boolean",
+          "default": "",
+          "notes": "Light chrome instead of the dark default, matches BrowserFrame's light mode"
+        },
+        {
+          "name": "glow",
+          "type": "string",
+          "default": "",
+          "notes": "Hex colour for an outer glow, when this window is the shot's focal point"
+        },
+        {
+          "name": "titleRight",
+          "type": "ReactNode",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "default": "required",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/window-json-view.mp4",
+      "poster": "img/primitives/window-json-view.jpg",
+      "shownWith": [
+        "JsonView"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "JsonView",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 123,
+      "api": {
+        "heading": "JsonView",
+        "anchor": "jsonview"
+      },
+      "summary": "Syntax-coloured JSON of a real object, revealed line by line. An actually-rendered view, not a screenshot of a JSON blob (the same ground-truth bias as TerminalReplay being DOM text instead of a recorded terminal).",
+      "props": [
+        {
+          "name": "value",
+          "type": "unknown",
+          "default": "required",
+          "notes": "JSON.stringify(value, null, 2), line by line"
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "0",
+          "notes": ""
+        },
+        {
+          "name": "perLine",
+          "type": "number",
+          "default": "1.2",
+          "notes": "Frames between each line's reveal"
+        },
+        {
+          "name": "fontSize",
+          "type": "number",
+          "default": "20",
+          "notes": ""
+        },
+        {
+          "name": "highlight",
+          "type": "(line, i) => string | undefined",
+          "default": "",
+          "notes": "Returns a hex accent to highlight a line with"
+        },
+        {
+          "name": "maxLines",
+          "type": "number",
+          "default": "400",
+          "notes": ""
+        },
+        {
+          "name": "scroll",
+          "type": "number",
+          "default": "0",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/window-json-view.mp4",
+      "poster": "img/primitives/window-json-view.jpg",
+      "shownWith": [
+        "Window"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Check",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 179,
+      "api": {
+        "heading": "Check, Cross",
+        "anchor": "check-cross"
+      },
+      "summary": "",
+      "props": [
+        {
+          "name": "size",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "color.success (Check) / color.danger (Cross)",
+          "notes": ""
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "0, Check only (draws its tick stroke in)",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/check-cross-glass.mp4",
+      "poster": "img/primitives/check-cross-glass.jpg",
+      "shownWith": [
+        "Cross",
+        "Glass"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Cross",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 203,
+      "api": {
+        "heading": "Check, Cross",
+        "anchor": "check-cross"
+      },
+      "summary": "",
+      "props": [
+        {
+          "name": "size",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "color.success (Check) / color.danger (Cross)",
+          "notes": ""
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "0, Check only (draws its tick stroke in)",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/check-cross-glass.mp4",
+      "poster": "img/primitives/check-cross-glass.jpg",
+      "shownWith": [
+        "Check",
+        "Glass"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "ToolChip",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 211,
+      "api": {
+        "heading": "ToolChip",
+        "anchor": "toolchip"
+      },
+      "summary": "\"▸ tool_name\" chip: spinner while running, a check once done.",
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "doneAt",
+          "type": "number",
+          "default": "",
+          "notes": "Swaps the spinner for a Check once passed"
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "color.accent",
+          "notes": ""
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "default": "20",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/tool-chip-pill.mp4",
+      "poster": "img/primitives/tool-chip-pill.jpg",
+      "shownWith": [
+        "Pill"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Pill",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 248,
+      "api": {
+        "heading": "Pill",
+        "anchor": "pill"
+      },
+      "summary": "",
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "color.textSecondary",
+          "notes": ""
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "default": "18",
+          "notes": ""
+        },
+        {
+          "name": "style",
+          "type": "CSSProperties",
+          "default": "",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/tool-chip-pill.mp4",
+      "poster": "img/primitives/tool-chip-pill.jpg",
+      "shownWith": [
+        "ToolChip"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "Glass",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 275,
+      "api": {
+        "heading": "Glass",
+        "anchor": "glass"
+      },
+      "summary": "Frosted glass panel: backdrop-filter: blur, for a floating card over motion.",
+      "props": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "style",
+          "type": "CSSProperties",
+          "default": "",
+          "notes": ""
+        },
+        {
+          "name": "pad",
+          "type": "number",
+          "default": "28",
+          "notes": ""
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/check-cross-glass.mp4",
+      "poster": "img/primitives/check-cross-glass.jpg",
+      "shownWith": [
+        "Check",
+        "Cross"
+      ],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "ChapterHud",
+      "kind": "visual",
+      "source": "packages/core/src/panels.tsx",
+      "line": 316,
+      "api": {
+        "heading": "ChapterHud",
+        "anchor": "chapterhud"
+      },
+      "summary": "Screen space, meant for a scene's overlay (like Caption), not camera-transformed. A dot-matrix chapter number and label top-left, a progress rail bottom.",
+      "props": [
+        {
+          "name": "chapters",
+          "type": "Chapter[]",
+          "default": "required",
+          "notes": "{ label: string }"
+        },
+        {
+          "name": "activeIndex",
+          "type": "number",
+          "default": "required",
+          "notes": ""
+        },
+        {
+          "name": "firstFrame",
+          "type": "boolean",
+          "default": "true",
+          "notes": "True during this chapter's own opening stretch (plays the label-in and rail fill-in); false just holds the rail filled"
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "default": "4",
+          "notes": ""
+        },
+        {
+          "name": "fillDurationInFrames",
+          "type": "number",
+          "default": "90",
+          "notes": "Pass the chapter's own duration so the fill lands exactly as it ends"
+        },
+        {
+          "name": "design",
+          "type": "DesignSystem",
+          "default": "",
+          "notes": "Reads grid.marginBottom and palette from it when passed"
+        },
+        {
+          "name": "accentColor",
+          "type": "string",
+          "default": "",
+          "notes": "Overrides design's or the token success colour"
+        }
+      ],
+      "propsText": null,
+      "clip": "img/primitives/chapter-hud.mp4",
+      "poster": "img/primitives/chapter-hud.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    },
+    {
+      "name": "TransitionOverlay",
+      "kind": "visual",
+      "source": "packages/core/src/TransitionOverlay.tsx",
+      "line": 76,
+      "api": {
+        "heading": "Backgrounds and transitions",
+        "anchor": "backgrounds-and-transitions"
+      },
+      "summary": "A transition drawn over a hard cut, in the colour tokens. Mount it in a Sequence that starts length / 2 frames before the cut (layout=\"none\"): it peaks on the cut frame and is clear on its first and last frames. length is its total frames and defaults to the Sequence's. stitch_composition does this for every beat whose transition is not \"cut\", so a scene rarely mounts one by hand",
+      "props": [],
+      "propsText": "type (\"fade\", \"whip\", \"push\", \"wipe\", \"light-leak\"), length?",
+      "clip": "img/primitives/transition-overlay.mp4",
+      "poster": "img/primitives/transition-overlay.jpg",
+      "shownWith": [],
+      "sound": null,
+      "note": null
+    }
+  ]
+}

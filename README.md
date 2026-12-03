@@ -64,8 +64,20 @@ then directed.
   use, languages, setup, speed and voice cloning.
 - **Pacing that knows the language.** Hindi, Spanish and German get word budgets measured from real audio,
   instead of English's 2.3-2.9 words a second.
+- **A real product only, when you say so.** `generate_script` with `realOnly` turns every beat the arc
+  would construct into a capture of the real app, so nothing on screen is mocked.
 - **Directed, not recorded.** Push-ins, depth, a cursor that arcs and settles, transitions that
   hide the cut, and depth of field that is off by default so it never smears the text you are showing.
+  Spotlight, Marquee and AnimatedBeams sit beside the older primitives, and fifteen scene templates
+  (code diff, before and after, changelog list among them) give a first render a structure that is
+  already right. [The primitive gallery](https://openvidstudio.vercel.app/primitives) shows each one rendered.
+- **Every beat captured in one call.** `capture_beats` reads the beats file and captures each screenshot
+  and recording at the video's own aspect ratio. Scenario files describe a click path once, and one
+  `capture_screenshot` call can shoot several viewports.
+- **Checked on the rendered frames.** `validate_scenes` with `render: true` measures cropped text, text
+  below the minimum size, contrast, reading time and frames that never change, on screen recordings
+  too. Every template is measured at the start, middle and end of its camera move, in 16:9 and 9:16,
+  in CI.
 - **Music that does not tick.** `compose_score` writes an original score for the video's arc, with
   an exact beat grid and no drums by default (evenly repeated hits sound like a ticking clock
   under a voiceover), and `finalize_video` warns if a track still ticks. `find_music_bed` searches

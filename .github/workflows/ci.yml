@@ -44,7 +44,7 @@ jobs:
       - run: node scripts/generate-tool-docs.mjs --check
       # The per-tool test files that need nothing but node and the built packages. The rest
       # (renders, browsers, ffmpeg, Python) run locally through `pnpm --filter @openvidstudio/mcp-server test`.
-      - run: node packages/mcp-server/scripts/manual-test.mjs capture-argv-spaces plan-beats stitch-music tool-count release-version plan-shots claude-plugin plugin-launcher install-cli generate-script generate-script-docs language-pace music-bed-docs gitignore ci-timeouts capture-zoom-dpr capture-multi-viewport capture-scenario animated-beams validate-scenes-intent narration-docs tts-backend edge-tts-languages omnivoice-refaudio caption-scripts spotlight marquee template-before-after template-changelog-list template-code-diff remotion-bridge-fatal narration-config-engine project-deps generate-script-real-only
+      - run: node packages/mcp-server/scripts/manual-test.mjs capture-argv-spaces plan-beats stitch-music tool-count release-version plan-shots claude-plugin plugin-launcher install-cli generate-script generate-script-docs language-pace music-bed-docs gitignore ci-timeouts capture-zoom-dpr capture-multi-viewport capture-scenario animated-beams validate-scenes-intent narration-docs tts-backend edge-tts-languages omnivoice-refaudio caption-scripts spotlight marquee template-before-after template-changelog-list template-code-diff remotion-bridge-fatal narration-config-engine project-deps generate-script-real-only remotion-bumped
   offline-render:
     timeout-minutes: 35
     strategy:
@@ -78,6 +78,42 @@ jobs:
       # network blocked, so that regressing back to a network font loader fails CI
       # instead of surfacing as a support issue from someone's offline machine.
       - run: node scripts/offline-render-check.mjs
+  # The render tests need Chromium and ffmpeg, so the test job above skips them, and a Remotion bump
+  # once merged green while every render-based check was broken (4.0.543, #175). A pull request that
+  # changes the version of remotion or any @remotion/* package runs a few render tests here, on Linux
+  # only (#236). Every other pull request skips the work after the diff check. With #235 a bridge
+  # protocol mismatch fails validate_scenes, so a wrong REQUIRED_SITE_VERSION turns this job red.
+  remotion-render:
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: bump
+        run: node scripts/remotion-bumped.mjs "origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+      - if: steps.bump.outputs.bumped != 'true'
+        run: echo "No remotion or @remotion/* version change in this pull request; render tests skipped."
+      - if: steps.bump.outputs.bumped == 'true'
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9
+      - if: steps.bump.outputs.bumped == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+          cache: "pnpm"
+      - if: steps.bump.outputs.bumped == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.bump.outputs.bumped == 'true'
+        run: pnpm --filter @openvidstudio/capture build && pnpm --filter @openvidstudio/mcp-server build
+      - if: steps.bump.outputs.bumped == 'true'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: steps.bump.outputs.bumped == 'true'
+        run: pnpm --filter @openvidstudio/capture exec playwright install --with-deps chromium
+      - if: steps.bump.outputs.bumped == 'true'
+        run: node packages/mcp-server/scripts/manual-test.mjs validate-scenes render-stills
   # The recording engine (Playwright video, the webm to mp4 transcode, ffprobe) differs most between
   # operating systems and is the path the render jobs never touch. This records a local fixture page
   # on each OS and checks the resolution, the duration and that the frames are not blank.

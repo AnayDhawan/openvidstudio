@@ -13,7 +13,7 @@
         "heading": "CameraRig, useCamera",
         "anchor": "camerarig-usecamera"
       },
-      "summary": "CinematicScene sets these up for you. Reach for them only when building a scene that needs the camera state directly.",
+      "summary": "`CinematicScene` sets these up for you. Reach for them only when building a scene that needs the camera state directly.",
       "props": [],
       "propsText": null,
       "clip": "img/primitives/cinematic-scene.mp4",
@@ -22,6 +22,7 @@
         "CinematicScene"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -33,7 +34,7 @@
         "heading": "Layer",
         "anchor": "layer"
       },
-      "summary": "Depth is a place in space. A layer is moved back (or forward) by depth * 170 px and scaled about the stage centre so it looks the same size, so with the camera still on the stage centre every depth shows the same picture. When the camera pans, the rig's perspective does the rest: a layer at depth 1 moves 0.89 as...",
+      "summary": "Depth is a place in space. A layer is moved back (or forward) by `depth * 170` px and scaled about the stage centre so it looks the same size, so with the camera still on the stage centre every depth shows the same picture.",
       "props": [
         {
           "name": "depth",
@@ -59,6 +60,7 @@
       "poster": "img/primitives/layer.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -70,7 +72,7 @@
         "heading": "DirectedShot",
         "anchor": "directedshot"
       },
-      "summary": "A nested camera rig that turns a flat capture into a directed move: a push-in on one point, an optional tilt, optional depth of field and motion blur, handheld sway, and a cursor, all in the capture's own pixel space. It owns its own CameraRig, so it sits inside a CinematicScene (or anywhere) without touching...",
+      "summary": "A nested camera rig that turns a flat capture into a directed move: a push-in on one point, an optional tilt, optional depth of field and motion blur, handheld sway, and a cursor, all in the capture's own pixel space.",
       "props": [
         {
           "name": "src",
@@ -168,6 +170,7 @@
       "poster": "img/primitives/directed-shot.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -179,7 +182,7 @@
         "heading": "LayeredShot",
         "anchor": "layeredshot"
       },
-      "summary": "A DirectedShot whose picture is a stack of layers instead of one flat image: a background plus the elements that float above it, each at its own depth, so a push and a tilt make them slide against each other. At rest the stack composites to the same picture as the flat capture. Takes every DirectedShot prop...",
+      "summary": "A `DirectedShot` whose picture is a stack of layers instead of one flat image: a background plus the elements that float above it, each at its own depth, so a push and a tilt make them slide against each other.",
       "props": [
         {
           "name": "manifest",
@@ -211,6 +214,7 @@
       "poster": "img/primitives/layered-shot.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -222,7 +226,7 @@
         "heading": "MotionBlur",
         "anchor": "motionblur"
       },
-      "summary": "Wraps children in Remotion's CameraMotionBlur, but only for the frames of a window. Outside it the children render directly, as if the wrapper were not there.",
+      "summary": "Wraps children in Remotion's `CameraMotionBlur`, but only for the frames of a window. Outside it the children render directly, as if the wrapper were not there.",
       "props": [
         {
           "name": "from",
@@ -254,6 +258,7 @@
       "poster": "img/primitives/motion-blur.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -265,13 +270,14 @@
         "heading": "Music clock",
         "anchor": "music-clock"
       },
-      "summary": "The score's grid as scene-local frames, so a cut, a reveal or a glow can land on the music. stitch_composition copies the bed's <stem>.cues.json next to the composition and mounts MusicClockProvider with each beat's start frame; a scene just asks for its own beat.",
+      "summary": "The score's grid as scene-local frames, so a cut, a reveal or a glow can land on the music.",
       "props": [],
       "propsText": null,
       "clip": "img/primitives/music-clock.mp4",
       "poster": "img/primitives/music-clock.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -283,13 +289,14 @@
         "heading": "Narration words",
         "anchor": "narration-words"
       },
-      "summary": "When each word of a beat's narration is said, for a scene that points at the word being spoken. generate_narration (edge-tts engine) writes public/audio/vo/<beatId>.words.json, stitch_composition copies it next to the composition and mounts it with NarrationWordsProvider. See NARRATION.md.",
+      "summary": "When each word of a beat's narration is said, for a scene that points at the word being spoken.",
       "props": [],
       "propsText": null,
       "clip": null,
       "poster": null,
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": "No picture of its own: it hands word timings to useNarrationWords, which a scene uses to time text to the voice."
     },
     {
@@ -307,8 +314,9 @@
       "clip": null,
       "poster": null,
       "shownWith": [],
-      "sound": "sfx/click.wav",
-      "note": null
+      "sound": "sfx/typing-effect.mp3",
+      "soundHosted": false,
+      "note": "Not played here: a typing recording with no named source, shipped for use in videos only (see sfx/CREDITS.md)."
     },
     {
       "name": "Click",
@@ -326,7 +334,8 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/click.wav",
-      "note": null
+      "soundHosted": false,
+      "note": "Not played here: a Mixkit sound licensed for use in videos, whose terms for republishing it on its own are unconfirmed (see sfx/CREDITS.md)."
     },
     {
       "name": "Whoosh",
@@ -344,6 +353,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/whoosh.wav",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -362,6 +372,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/blip.wav",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -380,6 +391,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/success.wav",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -398,6 +410,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/bell.wav",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -416,6 +429,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/click_soft.wav",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -434,6 +448,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/bong.wav",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -452,6 +467,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/drop.wav",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -470,6 +486,7 @@
       "poster": null,
       "shownWith": [],
       "sound": "sfx/music-bed.mp3",
+      "soundHosted": true,
       "note": null
     },
     {
@@ -481,7 +498,7 @@
         "heading": "Look pass",
         "anchor": "look-pass"
       },
-      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "summary": "`FilmGrain`, `Vignette`, `ColorGrade`, `LookPass`. `CinematicScene` applies these, so reach for them only when compositing outside a scene.",
       "props": [],
       "propsText": null,
       "clip": "img/primitives/look-pass.mp4",
@@ -492,6 +509,7 @@
         "ColorGrade"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -503,7 +521,7 @@
         "heading": "Look pass",
         "anchor": "look-pass"
       },
-      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "summary": "`FilmGrain`, `Vignette`, `ColorGrade`, `LookPass`. `CinematicScene` applies these, so reach for them only when compositing outside a scene.",
       "props": [],
       "propsText": null,
       "clip": "img/primitives/look-pass.mp4",
@@ -514,6 +532,7 @@
         "ColorGrade"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -525,7 +544,7 @@
         "heading": "Look pass",
         "anchor": "look-pass"
       },
-      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "summary": "`FilmGrain`, `Vignette`, `ColorGrade`, `LookPass`. `CinematicScene` applies these, so reach for them only when compositing outside a scene.",
       "props": [],
       "propsText": null,
       "clip": "img/primitives/look-pass.mp4",
@@ -536,6 +555,7 @@
         "Vignette"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -547,7 +567,7 @@
         "heading": "Look pass",
         "anchor": "look-pass"
       },
-      "summary": "FilmGrain, Vignette, ColorGrade, LookPass. CinematicScene applies these, so reach for them only when compositing outside a scene.",
+      "summary": "`FilmGrain`, `Vignette`, `ColorGrade`, `LookPass`. `CinematicScene` applies these, so reach for them only when compositing outside a scene.",
       "props": [],
       "propsText": null,
       "clip": "img/primitives/look-pass.mp4",
@@ -558,6 +578,7 @@
         "ColorGrade"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -627,6 +648,7 @@
         "CameraRig"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -638,7 +660,7 @@
         "heading": "BrowserFrame",
         "anchor": "browserframe"
       },
-      "summary": "Chrome bar is 56px, so height must be the capture height plus 56 or the page is letterboxed. scaffold_scene computes this from the real PNG for you.",
+      "summary": "Chrome bar is 56px, so `height` must be the capture height plus 56 or the page is letterboxed. `scaffold_scene` computes this from the real PNG for you.",
       "props": [
         {
           "name": "url",
@@ -676,6 +698,7 @@
       "poster": "img/primitives/browser-frame.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -687,7 +710,7 @@
         "heading": "TitleSlam",
         "anchor": "titleslam"
       },
-      "summary": "Per word entrance. Renders nothing before at. sfx adds a blip per word; it is off by default because a blip every few frames sounds like a ticking clock under a title.",
+      "summary": "Per word entrance. Renders nothing before `at`. `sfx` adds a blip per word; it is off by default because a blip every few frames sounds like a ticking clock under a title.",
       "props": [
         {
           "name": "text",
@@ -737,6 +760,7 @@
       "poster": "img/primitives/title-slam.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -748,7 +772,7 @@
         "heading": "Caption",
         "anchor": "caption"
       },
-      "summary": "Sits 84px from the chosen edge. Put it in overlay, not children. Vary position from scene to scene; the same spot in every scene covers the same part of the product every time.",
+      "summary": "Sits 84px from the chosen edge. Put it in `overlay`, not `children`. Vary `position` from scene to scene; the same spot in every scene covers the same part of the product every time.",
       "props": [
         {
           "name": "text",
@@ -798,6 +822,7 @@
       "poster": "img/primitives/caption.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -859,6 +884,7 @@
       "poster": "img/primitives/terminal-replay.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -870,7 +896,7 @@
         "heading": "CodePanel",
         "anchor": "codepanel"
       },
-      "summary": "A diff is a CodePanel with marks. scaffold_scene's code-diff template builds one from a unified diff:",
+      "summary": "Syntax-coloured code in an editor window, with highlighted lines, a scroll offset and a diff mode.",
       "props": [
         {
           "name": "title",
@@ -926,6 +952,7 @@
       "poster": "img/primitives/code-panel.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -937,7 +964,7 @@
         "heading": "ChecklistPanel",
         "anchor": "checklistpanel"
       },
-      "summary": "flipAt is an absolute scene frame.",
+      "summary": "A checklist card whose items flip to checked at the frames you give. An item with no `flipAt` stays unchecked.",
       "props": [
         {
           "name": "title",
@@ -975,6 +1002,7 @@
       "poster": "img/primitives/checklist-panel.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -986,7 +1014,7 @@
         "heading": "CursorActor",
         "anchor": "cursoractor"
       },
-      "summary": "Coordinates are stage space. Movement is eased automatically; never linear. Each segment bows sideways by up to 6% of its length (the side alternates from one segment to the next) and swings 2.5% of its length past the target before settling, so the cursor moves like a hand. Progress along the segment still follows...",
+      "summary": "Coordinates are stage space. Movement is eased automatically; never linear. Each segment bows sideways by up to 6% of its length (the side alternates from one segment to the next) and swings 2.5% of its length past the target before settling, so the cursor moves like a hand.",
       "props": [
         {
           "name": "path",
@@ -1018,6 +1046,7 @@
       "poster": "img/primitives/cursor-actor.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1029,7 +1058,7 @@
         "heading": "RepoCta",
         "anchor": "repocta"
       },
-      "summary": "A whole scene, not a panel. Do not wrap it in a CinematicScene; it brings its own. No star action by default. Laid out from the composition size, so the card is centred in 1920x1080 and in a 1080x1920 reel.",
+      "summary": "A whole scene, not a panel. Do not wrap it in a `CinematicScene`; it brings its own. No star action by default. Laid out from the composition size, so the card is centred in 1920x1080 and in a 1080x1920 reel.",
       "props": [
         {
           "name": "owner",
@@ -1073,6 +1102,7 @@
       "poster": "img/primitives/repo-cta.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1084,7 +1114,7 @@
         "heading": "Words",
         "anchor": "words"
       },
-      "summary": "Per-word masked reveal. Never a plain opacity fade (STYLE.md): each word clips in from below on its own stagger, and clips back out the same way if out is set.",
+      "summary": "Per-word masked reveal. Never a plain opacity fade (STYLE.md): each word clips in from below on its own stagger, and clips back out the same way if `out` is set.",
       "props": [
         {
           "name": "text",
@@ -1158,6 +1188,7 @@
       "poster": "img/primitives/words.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1169,7 +1200,7 @@
         "heading": "Caret",
         "anchor": "caret"
       },
-      "summary": "Blinking text caret, sized to a line height. Pair with useTyped for a typed line.",
+      "summary": "Blinking text caret, sized to a line height. Pair with `useTyped` for a typed line.",
       "props": [
         {
           "name": "h",
@@ -1195,6 +1226,7 @@
       "poster": "img/primitives/caret.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1268,6 +1300,7 @@
       "poster": "img/primitives/dot-text.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1279,7 +1312,7 @@
         "heading": "PixelLogo",
         "anchor": "pixellogo"
       },
-      "summary": "Assembles a pixel-grid logo from its own rect shapes, each flying in from a ring around the mark (build=\"scatter\") or rendered flat (build=\"none\"). The ring's centre and spread come from the shapes' own bounding box, so this works for any pixel-grid logo.",
+      "summary": "Assembles a pixel-grid logo from its own rect shapes, each flying in from a ring around the mark (`build=\"scatter\"`) or rendered flat (`build=\"none\"`).",
       "props": [
         {
           "name": "shapes",
@@ -1335,6 +1368,7 @@
       "poster": "img/primitives/pixel-logo.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1346,7 +1380,7 @@
         "heading": "PixelWipe",
         "anchor": "pixelwipe"
       },
-      "summary": "Transition pair, pixel-grid's natural home but usable standalone. Call both ends of a cut with the same cell/seed so the out and the following in read as one continuous move across the cut.",
+      "summary": "Transition pair, pixel-grid's natural home but usable standalone. Call both ends of a cut with the same `cell`/`seed` so the out and the following in read as one continuous move across the cut.",
       "props": [
         {
           "name": "mode",
@@ -1396,6 +1430,7 @@
       "poster": "img/primitives/pixel-wipe.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1414,6 +1449,7 @@
       "poster": "img/primitives/atmosphere.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1432,6 +1468,7 @@
       "poster": "img/primitives/dot-grid.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1450,6 +1487,7 @@
       "poster": "img/primitives/flash.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1461,13 +1499,14 @@
         "heading": "Backgrounds and transitions",
         "anchor": "backgrounds-and-transitions"
       },
-      "summary": "Holds solid black. Omit to to hold forever",
+      "summary": "Holds solid black. Omit `to` to hold forever",
       "props": [],
       "propsText": "from, to?",
       "clip": "img/primitives/black.mp4",
       "poster": "img/primitives/black.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1479,13 +1518,14 @@
         "heading": "Backgrounds and transitions",
         "anchor": "backgrounds-and-transitions"
       },
-      "summary": "Bars for a cinematic moment. amount scales the bar height, 1 = 64/1080 of the frame height (64px at 1080, about 114px at 1920 tall)",
+      "summary": "Bars for a cinematic moment. `amount` scales the bar height, 1 = 64/1080 of the frame height (64px at 1080, about 114px at 1920 tall)",
       "props": [],
       "propsText": "amount? (1)",
       "clip": "img/primitives/letterbox.mp4",
       "poster": "img/primitives/letterbox.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1497,13 +1537,14 @@
         "heading": "Backgrounds and transitions",
         "anchor": "backgrounds-and-transitions"
       },
-      "summary": "A light that travels along lines joining anchor points, for architecture and flow beats. Frame-driven: no CSS animation, no randomness, so a still at any frame is exactly what the video shows. cycle is the frames one trip takes, stagger ripples a chain, connections: [[0, 1], [0, 2]] fans out from one anchor, and a positive curvature bows each line to the left of its direction of travel. The beam runs the accent to accentAlt tokens, read at render time, so it takes a brand's palette. It draws in stage pixels, so mount it inside the camera stage, over the nodes it joins",
+      "summary": "A light that travels along lines joining anchor points, for architecture and flow beats. Frame-driven: no CSS animation, no randomness, so a still at any frame is exactly what the video shows.",
       "props": [],
       "propsText": "anchors (2 or more { x, y } in stage px), connections? (index pairs, default each anchor to the next), at? (0), cycle? (60), loop? (true), gap? (12), stagger? (0), curvature? (0.2), strokeWidth? (4), beamLength? (0.25), trackOpacity? (0.18), reverse?, colors?, easing? (E.drift), width?, height? (1920x1080)",
       "clip": "img/primitives/animated-beams.mp4",
       "poster": "img/primitives/animated-beams.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1515,13 +1556,14 @@
         "heading": "Backgrounds and transitions",
         "anchor": "backgrounds-and-transitions"
       },
-      "summary": "A pool of light that sits on a point or travels a path, to pull the eye to one place or as a cursor glow. \"glow\" adds light over the picture (blend mode screen); \"dim\" darkens everything outside the circle, the stage-spotlight look. Frame-driven: no CSS animation, hover or randomness, so two renders of one frame are identical. The glow is the accent token and the dim is the bg0 token, read at render time, so both follow a brand. Mount it above the picture it lights, in overlay for frame pixels or in the stage for stage pixels. Use spotlightPosition(path, frame) to read where it is at a frame, for a caption or a cursor that should follow it",
+      "summary": "A pool of light that sits on a point or travels a path, to pull the eye to one place or as a cursor glow.",
       "props": [],
       "propsText": "path ({ frame, x, y } keyframes; one point holds still), mode? (\"glow\" or \"dim\", default \"glow\"), radius? (280), intensity? (0.55 glow, 0.7 dim), softness? (0.6), at? (0), fadeIn? (12), out?, fadeOut? (12), glowColor?, easing? (E.cinematic)",
       "clip": "img/primitives/spotlight.mp4",
       "poster": "img/primitives/spotlight.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1533,13 +1575,14 @@
         "heading": "Backgrounds and transitions",
         "anchor": "backgrounds-and-transitions"
       },
-      "summary": "A scrolling row or column of logos, stats or feature names that loops. Frame-driven, and seamless at any duration: the content is repeats of one set n * (itemSize + gap) px long, the offset is that distance times the phase of a period frame loop, so frame f and frame f + period are the same picture byte for byte. fitToBeat rounds period so the beat (the Sequence's length) is a whole number of loops and the last frame joins the first; fitMarqueePeriod(frames, approx) does the same arithmetic for a caller that sets period itself. itemSize is fixed on purpose: the loop length has to be known to be exact. A string item is a text chip in the panel, border and text tokens and the UI font stack, read at render time, so it follows a brand; any other node is drawn as given in a cell of itemSize",
+      "summary": "A scrolling row or column of logos, stats or feature names that loops. Frame-driven, and seamless at any duration: the content is repeats of one set `n * (itemSize + gap)` px long, the offset is that distance times the phase of a `period` frame loop, so frame `f` and frame `f + period` are the same picture byte for byte.",
       "props": [],
       "propsText": "items (strings, or any nodes), itemSize (px along the scroll, required), gap? (40), period? (120 frames per loop), at? (0), direction? (\"left\", \"right\", \"up\", \"down\"), fitToBeat? (false), length? (the composition's), thickness?, edgeFade? (0), style?",
       "clip": "img/primitives/marquee.mp4",
       "poster": "img/primitives/marquee.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1551,7 +1594,7 @@
         "heading": "Window",
         "anchor": "window"
       },
-      "summary": "",
+      "summary": "A dark app window with an optional title bar, for a constructed panel that should sit in the frame like part of the product.",
       "props": [
         {
           "name": "title",
@@ -1603,6 +1646,7 @@
         "JsonView"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1614,7 +1658,7 @@
         "heading": "JsonView",
         "anchor": "jsonview"
       },
-      "summary": "Syntax-coloured JSON of a real object, revealed line by line. An actually-rendered view, not a screenshot of a JSON blob (the same ground-truth bias as TerminalReplay being DOM text instead of a recorded terminal).",
+      "summary": "Syntax-coloured JSON of a real object, revealed line by line. An actually-rendered view, not a screenshot of a JSON blob (the same ground-truth bias as `TerminalReplay` being DOM text instead of a recorded terminal).",
       "props": [
         {
           "name": "value",
@@ -1666,6 +1710,7 @@
         "Window"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1677,7 +1722,7 @@
         "heading": "Check, Cross",
         "anchor": "check-cross"
       },
-      "summary": "",
+      "summary": "A drawn check mark and a cross, for a pass or a fail next to a claim. `Check` strokes its tick in from `at`.",
       "props": [
         {
           "name": "size",
@@ -1706,6 +1751,7 @@
         "Glass"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1717,7 +1763,7 @@
         "heading": "Check, Cross",
         "anchor": "check-cross"
       },
-      "summary": "",
+      "summary": "A drawn check mark and a cross, for a pass or a fail next to a claim. `Check` strokes its tick in from `at`.",
       "props": [
         {
           "name": "size",
@@ -1746,6 +1792,7 @@
         "Glass"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1797,6 +1844,7 @@
         "Pill"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1808,7 +1856,7 @@
         "heading": "Pill",
         "anchor": "pill"
       },
-      "summary": "",
+      "summary": "A small rounded label for a count, a status or a tag. The render checks hold it to the 16px label minimum.",
       "props": [
         {
           "name": "children",
@@ -1842,6 +1890,7 @@
         "ToolChip"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1853,7 +1902,7 @@
         "heading": "Glass",
         "anchor": "glass"
       },
-      "summary": "Frosted glass panel: backdrop-filter: blur, for a floating card over motion.",
+      "summary": "Frosted glass panel: `backdrop-filter: blur`, for a floating card over motion.",
       "props": [
         {
           "name": "children",
@@ -1882,6 +1931,7 @@
         "Cross"
       ],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1893,7 +1943,7 @@
         "heading": "ChapterHud",
         "anchor": "chapterhud"
       },
-      "summary": "Screen space, meant for a scene's overlay (like Caption), not camera-transformed. A dot-matrix chapter number and label top-left, a progress rail bottom.",
+      "summary": "Screen space, meant for a scene's `overlay` (like `Caption`), not camera-transformed. A dot-matrix chapter number and label top-left, a progress rail bottom.",
       "props": [
         {
           "name": "chapters",
@@ -1943,6 +1993,7 @@
       "poster": "img/primitives/chapter-hud.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     },
     {
@@ -1954,13 +2005,14 @@
         "heading": "Backgrounds and transitions",
         "anchor": "backgrounds-and-transitions"
       },
-      "summary": "A transition drawn over a hard cut, in the colour tokens. Mount it in a Sequence that starts length / 2 frames before the cut (layout=\"none\"): it peaks on the cut frame and is clear on its first and last frames. length is its total frames and defaults to the Sequence's. stitch_composition does this for every beat whose transition is not \"cut\", so a scene rarely mounts one by hand",
+      "summary": "A transition drawn over a hard cut, in the colour tokens. Mount it in a `Sequence` that starts `length / 2` frames before the cut (`layout=\"none\"`): it peaks on the cut frame and is clear on its first and last frames.",
       "props": [],
       "propsText": "type (\"fade\", \"whip\", \"push\", \"wipe\", \"light-leak\"), length?",
       "clip": "img/primitives/transition-overlay.mp4",
       "poster": "img/primitives/transition-overlay.jpg",
       "shownWith": [],
       "sound": null,
+      "soundHosted": null,
       "note": null
     }
   ]

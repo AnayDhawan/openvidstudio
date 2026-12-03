@@ -118,9 +118,31 @@ function firstParagraph(body) {
     buf.push(line.trim());
   }
   if (buf.length) paras.push(buf.join(" "));
-  const p = paras[0] ?? "";
-  return p.length > 320 ? p.slice(0, p.lastIndexOf(" ", 317)) + "..." : p;
+  return shorten(paras[0] ?? "");
 }
+
+/**
+ * Whole sentences up to about 220 characters, so a card's summary never stops mid-sentence, and at
+ * least 90 when the first sentence is short. A sentence that ends in a colon introduces something
+ * the card does not show (an image, a code block), so the summary stops before it. Backticks stay:
+ * the site renders them as code.
+ */
+export function shorten(text, max = 220) {
+  const sentences = text.trim().split(/(?<=[.!?])\s+/);
+  const out = [];
+  for (const s of sentences) {
+    if (/:$/.test(s)) break;
+    const length = out.join(" ").length;
+    if (length >= 90 && length + 1 + s.length > max) break;
+    out.push(s);
+  }
+  const joined = out.join(" ");
+  if (joined.length <= max + 120) return joined;
+  return joined.slice(0, joined.lastIndexOf(" ", max - 3)) + "...";
+}
+
+/** Markdown cell or paragraph text as the card shows it: escaped pipes undone, backticks kept. */
+const prose = (s) => s.replace(/\\\|/g, "|").trim();
 
 function propTable(body) {
   const rows = body.filter((l) => /^\s*\|/.test(l));
@@ -141,18 +163,18 @@ export function apiEntry(api, name) {
   const tick = "`" + name + "`";
   const own = secs.find((s) => s.heading.includes(tick));
   if (own) {
-    return { heading: plain(own.heading), anchor: anchorOf(own.heading), summary: plain(firstParagraph(own.body)), props: propTable(own.body) ?? [], propsText: null };
+    return { heading: plain(own.heading), anchor: anchorOf(own.heading), summary: prose(firstParagraph(own.body)), props: propTable(own.body) ?? [], propsText: null };
   }
   for (const s of secs) {
     const row = s.body.find((l) => new RegExp("^\\s*\\|\\s*" + tick.replace(/[`]/g, "`") + "\\s*\\|").test(l));
     if (row) {
       const c = splitRow(row);
-      return { heading: plain(s.heading), anchor: anchorOf(s.heading), summary: plain(c[c.length - 1] ?? ""), props: [], propsText: plain(c[1] ?? "") };
+      return { heading: plain(s.heading), anchor: anchorOf(s.heading), summary: shorten(prose(c[c.length - 1] ?? "")), props: [], propsText: plain(c[1] ?? "") };
     }
   }
   const named = secs.find((s) => s.body.some((l) => l.includes(tick)));
   if (named) {
-    return { heading: plain(named.heading), anchor: anchorOf(named.heading), summary: plain(firstParagraph(named.body)), props: [], propsText: null };
+    return { heading: plain(named.heading), anchor: anchorOf(named.heading), summary: prose(firstParagraph(named.body)), props: [], propsText: null };
   }
   return null;
 }
@@ -447,12 +469,31 @@ const NO_PICTURE = {
 
 // ------------------------------------------------------------------ the manifest
 
-function soundFile(file, name) {
-  const src = fs.readFileSync(file, "utf8");
+/** The file a sound component plays: a staticFile("...") in its own body, or a module constant it names. */
+export function soundFile(src, name) {
   const start = src.search(new RegExp(`export const ${name}\\b`));
-  const m = /staticFile\("([^"]+)"\)/.exec(src.slice(start));
-  return m ? m[1] : null;
+  if (start === -1) return null;
+  const rest = src.slice(start + 1);
+  const next = rest.search(/\nexport /);
+  const body = next === -1 ? rest : rest.slice(0, next);
+  const literal = /staticFile\("([^"]+)"\)/.exec(body);
+  if (literal) return literal[1];
+  const named = /staticFile\(([A-Za-z_][A-Za-z0-9_]*)\)/.exec(body);
+  if (!named) return null;
+  const constant = new RegExp(`const ${named[1]}\\s*=\\s*"([^"]+)"`).exec(src);
+  return constant ? constant[1] : null;
 }
+
+/**
+ * Sound files the site does not host as a standalone player, with the reason shown instead. They
+ * ship with the video tool, but templates/default/public/sfx/CREDITS.md says the click's licence
+ * terms on redistribution are unconfirmed and the typing recording has no named source, so a
+ * gallery that plays them on their own would be republishing them as a sound library.
+ */
+const SOUND_NOT_HOSTED = {
+  "sfx/click.wav": "Not played here: a Mixkit sound licensed for use in videos, whose terms for republishing it on its own are unconfirmed (see sfx/CREDITS.md).",
+  "sfx/typing-effect.mp3": "Not played here: a typing recording with no named source, shipped for use in videos only (see sfx/CREDITS.md).",
+};
 
 export function buildManifest() {
   const api = fs.readFileSync(apiPath, "utf8");
@@ -474,8 +515,9 @@ export function buildManifest() {
       clip: example ? `img/primitives/${example.id}.mp4` : null,
       poster: example ? `img/primitives/${example.id}.jpg` : null,
       shownWith: example ? example.shows.filter((n) => n !== name) : [],
-      sound: kind === "sound" ? soundFile(file, name) : null,
-      note: NO_PICTURE[name] ?? null,
+      sound: kind === "sound" ? soundFile(fs.readFileSync(file, "utf8"), name) : null,
+      soundHosted: kind === "sound" ? !SOUND_NOT_HOSTED[soundFile(fs.readFileSync(file, "utf8"), name)] : null,
+      note: NO_PICTURE[name] ?? (kind === "sound" ? SOUND_NOT_HOSTED[soundFile(fs.readFileSync(file, "utf8"), name)] ?? null : null),
     };
   });
   return { generatedFrom: ["packages/core/src/index.ts", "packages/docs/API.md"], primitives };

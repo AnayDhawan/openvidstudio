@@ -357,6 +357,8 @@ captured page, which STYLE.md's provenance rule forbids.
 
 ### `CodePanel`
 
+Syntax-coloured code in an editor window, with highlighted lines, a scroll offset and a diff mode.
+
 | Prop | Type | Default |
 |---|---|---|
 | `title` | `string` | required |
@@ -385,6 +387,8 @@ A diff is a `CodePanel` with `marks`. `scaffold_scene`'s `code-diff` template bu
 ![CodePanel with marks: a diff where two removed lines are tinted red with a minus and three added lines are tinted green with a plus](img/api/codepanel-diff.png)
 
 ### `ChecklistPanel`
+
+A checklist card whose items flip to checked at the frames you give. An item with no `flipAt` stays unchecked.
 
 | Prop | Type | Default |
 |---|---|---|
@@ -758,6 +762,8 @@ the light leak is at its peak on the cut itself):
 
 ### `Window`
 
+A dark app window with an optional title bar, for a constructed panel that should sit in the frame like part of the product.
+
 ![Window with JsonView: real JSON revealed line by line](img/api/window-jsonview.png)
 
 | Prop | Type | Default | Notes |
@@ -788,6 +794,8 @@ being DOM text instead of a recorded terminal).
 
 ### `Check`, `Cross`
 
+A drawn check mark and a cross, for a pass or a fail next to a claim. `Check` strokes its tick in from `at`.
+
 ![Check and Cross inside a Glass panel](img/api/check-cross-glass.png)
 
 | Prop | Type | Default |
@@ -811,6 +819,8 @@ being DOM text instead of a recorded terminal).
 "▸ tool_name" chip: spinner while running, a check once done.
 
 ### `Pill`
+
+A small rounded label for a count, a status or a tag. The render checks hold it to the 16px label minimum.
 
 | Prop | Type | Default |
 |---|---|---|

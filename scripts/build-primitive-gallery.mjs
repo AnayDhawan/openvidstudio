@@ -484,17 +484,6 @@ export function soundFile(src, name) {
   return constant ? constant[1] : null;
 }
 
-/**
- * Sound files the site does not host as a standalone player, with the reason shown instead. They
- * ship with the video tool, but templates/default/public/sfx/CREDITS.md says the click's licence
- * terms on redistribution are unconfirmed and the typing recording has no named source, so a
- * gallery that plays them on their own would be republishing them as a sound library.
- */
-const SOUND_NOT_HOSTED = {
-  "sfx/click.wav": "Not played here: a Mixkit sound licensed for use in videos, whose terms for republishing it on its own are unconfirmed (see sfx/CREDITS.md).",
-  "sfx/typing-effect.mp3": "Not played here: a typing recording with no named source, shipped for use in videos only (see sfx/CREDITS.md).",
-};
-
 export function buildManifest() {
   const api = fs.readFileSync(apiPath, "utf8");
   const components = coreComponents(fs.readFileSync(path.join(coreSrc, "index.ts"), "utf8"));
@@ -516,8 +505,7 @@ export function buildManifest() {
       poster: example ? `img/primitives/${example.id}.jpg` : null,
       shownWith: example ? example.shows.filter((n) => n !== name) : [],
       sound: kind === "sound" ? soundFile(fs.readFileSync(file, "utf8"), name) : null,
-      soundHosted: kind === "sound" ? !SOUND_NOT_HOSTED[soundFile(fs.readFileSync(file, "utf8"), name)] : null,
-      note: NO_PICTURE[name] ?? (kind === "sound" ? SOUND_NOT_HOSTED[soundFile(fs.readFileSync(file, "utf8"), name)] ?? null : null),
+      note: NO_PICTURE[name] ?? null,
     };
   });
   return { generatedFrom: ["packages/core/src/index.ts", "packages/docs/API.md"], primitives };

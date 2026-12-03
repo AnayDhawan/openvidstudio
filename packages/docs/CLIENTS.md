@@ -89,7 +89,13 @@ By hand, add to the `mcpServers` object:
 
 ## VS Code
 
-Status: not run end to end.
+Status: installer and server checked, the VS Code UI step not run yet. On 2026-12-03, on Windows 11,
+`npx -y @openvidstudio/mcp-server@2.1.0 install vscode` in an empty folder wrote `.vscode/mcp.json` with
+`"command": "cmd"` and `"args": ["/c", "npx", "-y", "@openvidstudio/mcp-server"]` (on Windows the installer goes
+through `cmd /c`, because `npx` is a `.cmd` shim). An MCP client started that exact command over stdio, the way VS Code
+does: the server answered as openvidstudio 2.1.0 with 42 tools, and `preflight` ran and reported every check (the app
+check failed only because no app was running). The first start took about 36 seconds while npx downloaded the package.
+Still to do: open the folder in VS Code, confirm `MCP: List Servers` shows it, and have the agent call `preflight`.
 
 The file is per workspace, the same on every OS: `.vscode/mcp.json` in the folder where you run the installer.
 VS Code keeps servers under `servers` (not `mcpServers`) and wants `"type": "stdio"`.

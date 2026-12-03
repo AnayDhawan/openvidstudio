@@ -155,7 +155,8 @@ and hands you the mp4.
 | Node.js | 20 | Runs the server | yes |
 | pnpm | 9 | Building from a clone | yes |
 | ffmpeg | 4.0 | Sound effects, audio checks, pulling frames back out of a render | yes |
-| Playwright | 1.48 | Resolvable inside the project the video is built in | yes |
+| Playwright | 1.48 | Installed inside the project the video is built in (`preflight` names the install it found) | yes |
+| The project's own dependencies | its `package.json` | Remotion and React for every render; `init_project` lists the install command and `preflight`'s `project-deps` check confirms it | yes |
 | Chromium | whatever `playwright install` pulls | The browser capture actually drives | yes |
 | Your app | running, reachable | Capture points at a real URL | yes |
 | edge-tts | any current, Python 3.8+ | Narration | no |

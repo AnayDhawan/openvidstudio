@@ -1004,6 +1004,12 @@ passes when `omnivoice-infer` is on PATH or a python can import `omnivoice`, and
 steps. With any other engine no `omnivoice` check runs. A config that says `omnivoice` also runs the check when
 the input is left out, since `generate_narration` then uses OmniVoice too.
 
+The `playwright` check passes only for a Playwright installed in the project itself and names that install; a copy
+`npx` finds elsewhere is reported but does not pass. The `project-deps` check confirms Remotion and React resolve
+from the project root, and its fix is the project's install command (`npm install`, or `pnpm install` / `yarn
+install` when that lockfile is present). `init_project` lists the same command first in `nextSteps` until they are
+installed.
+
 ### `generate_narration`
 
 | Input | Notes |

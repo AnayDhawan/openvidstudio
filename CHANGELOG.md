@@ -13,6 +13,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`preflight` and `init_project` say when the project's own dependencies are not installed (#241).** `init_project` puts the install command first in `nextSteps` until Remotion resolves from the project. `preflight` adds a blocking `project-deps` check (Remotion and React resolvable from the project root) whose fix is the install command from the lockfile, and the `playwright` check passes only for a Playwright installed in the project, naming that install; a copy `npx` finds elsewhere is reported but no longer passes. The `chromium` line says it is the server's own capture install.
 - **`generate_narration` reads `narration.engine` and `narration.voice` from the project config (#234).** With no `engine` input it uses the config's engine, then `edge-tts`; `narration.voice` applies when the engine is the config's own, and an edge-tts voice name is never handed to another engine. An explicit input still wins, and the result's new `engineSource` says which applied. A config set to `omnivoice` no longer sends the text to Microsoft when the input is left out, and `preflight` drops its "does not read the config" warning. API.md, NARRATION.md, PIPELINE.md, PLANNING.md, the README and the skill say the same.
 - **The Claude plugin now pins server 2.1.0 and is version 1.3.0.** 2.1.0 is on npm, so a new plugin install runs a server with `generate_script`, the `before-after`, `changelog-list` and `code-diff` scene templates, and the narration and caption fixes.
 

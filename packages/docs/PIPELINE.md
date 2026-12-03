@@ -12,7 +12,10 @@ intake process: read that first, before hand-writing a `beats.json`.
 
 ## 0. Prereqs (once per machine)
 - Install dependencies for the scaffolded project (`@openvidstudio/core`
-  plus Remotion/React, see the project's own `package.json`).
+  plus Remotion/React, see the project's own `package.json`). `init_project`
+  puts the install command first in `nextSteps` until they are installed, and
+  `preflight`'s `project-deps` check fails, with that command as its fix,
+  while Remotion or React does not resolve from the project.
 - An SFX pack exists at `public/sfx/` (regen: `bash scripts/gen-sfx.sh`,
   needs ffmpeg). Anything you import from outside the pack goes in
   `public/imported_audios/` instead, kept separate so it is always clear

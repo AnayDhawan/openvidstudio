@@ -68,21 +68,24 @@ the goal is a video that shows what a real product actually looks like.
 
 ## The intended flow
 
-1. **Intake.** The calling agent asks the guided question set in
-   `PLANNING.md` (or, if the dev pastes a README, feature list, or other
-   existing material instead, folds that into the same beat candidates;
-   see `PLANNING.md`'s free-form-input section).
-2. **Draft.** The agent turns intake answers into a `beats.json` draft:
-   timing, VO, and, critically, a decided `captureMethod` for every beat,
-   per `PLANNING.md`'s decision tree.
-3. **Approval gate.** The agent shows the dev the full drafted
-   `beats.json`, not a summary, and gets explicit approval before writing
-   anything to disk. This is a protocol rule for the calling agent, not
-   something enforced by the tooling itself; see `PLANNING.md`.
-4. **Execute.** Once approved, the agent runs capture (screenshots and/or
-   recordings, per `CAPTURE.md`'s protocol) and stitches the composition,
-   following `PIPELINE.md`'s beat-to-scene-to-composition-to-QC loop and
-   `STYLE.md`'s binding art-direction rules throughout.
+Five steps, the same grouping `TOOLS.md` uses:
+
+1. **Plan.** The calling agent asks the guided question set in `PLANNING.md`
+   (or folds a pasted README or feature list into the same beat candidates),
+   then drafts `beats.json`: timing, VO, and a decided `captureMethod` for every
+   beat, per `PLANNING.md`'s decision tree. It shows the dev the full draft, not
+   a summary, and gets explicit approval before writing anything to disk. This
+   gate is a protocol rule for the calling agent, not something the tooling
+   enforces.
+2. **Capture.** Screenshots and recordings of the real, running product, per
+   `CAPTURE.md`'s protocol.
+3. **Build.** One scene per beat, narration, captions, sound and the stitched
+   composition, following `PIPELINE.md` and `STYLE.md`'s binding art-direction
+   rules.
+4. **Review.** Stills, contact grids and the render checks in `validate_scenes`,
+   before a full render and after it (`PIPELINE.md`'s QC loop).
+5. **Finish.** The render, loudness, poster, description and any other
+   rendition (`PIPELINE.md`, `PRESETS.md`).
 
 ## Doc map
 
@@ -102,40 +105,3 @@ the goal is a video that shows what a real product actually looks like.
 | `PRIMITIVE-AUDIT.md` | An audit of every `@openvidstudio/core` primitive: what it does, what it lacks and a reference to compare it to, with a ranked gap list |
 | `PRIMITIVES.md` | How to add a primitive: a core component, or a catalog entry that `add_motion_primitive` writes into a project |
 | `HIGGSFIELD.md` | AI b-roll tier protocol: prerequisites, the `hasHiggsfield` config gate, provenance scope, prompt-writing guidance, and how `import_higgsfield_clip` ingests a clip the calling agent already generated |
-
-## Two rules that changed on the way to being a public tool
-
-This pipeline started as a private tool built for one person's own repos.
-Two of its rules only made sense in that narrower context and don't hold up
-once other people's projects are the ones going through it. Both are
-documented changes here, not silent drops:
-
-- **"No GitHub-star click action in a CTA."** The private version of this
-  pipeline treated this as a hard QC-fail rule: it assumed every video was
-  for a personal, no-self-promo repo. Here it's the default `RepoCta`
-  behavior (no star action baked in, unless a project opts in), not
-  something QC fails on. This pipeline now serves other people's projects,
-  and a hardcoded no-self-promo stance doesn't make sense for every user
-  the way it did for a single person's own repos.
-- **Terminal windows with a fixed title and slash-command convention.** The
-  private version hardcoded a specific title and command prefix. Here it's
-  a documented default convention a project can override, not a QC-fail
-  rule, for the same reason: other people's terminals show other people's
-  commands.
-
-## One refinement: the "DOM text" rule is now stated by provenance, not medium
-
-The private version's rule was "all text is DOM text," reasoned from
-medium: if it wasn't rendered as DOM inside Remotion, it wasn't trusted.
-That was too strict. A genuine screen recording of the real, running
-product isn't AI-hallucinated; it's ground truth, exactly like a screenshot
-is. A medium-based rule would have wrongly forbidden a legitimate capture
-method just because it wasn't literally re-rendered as DOM text inside the
-composition.
-
-The restated rule (full detail in `STYLE.md`): real product UI/text,
-whether DOM-rendered, screenshotted, or screen-recorded, is always allowed
-on screen, because it's ground truth by provenance. AI-generated clips
-(Higgsfield or any future model) never carry on-screen product text or real
-UI; they stay b-roll/atmosphere only. This is a refinement over the private
-original, not a silent rewrite.

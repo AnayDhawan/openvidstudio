@@ -75,6 +75,15 @@ Rules of thumb:
   the source. Pass `render: true` (after `stitch_composition`) to measure the real rendered
   frames instead: cropped text, text below the design system's minimum size, on-screen text
   that takes longer to read than the beat lasts (3 words/sec), and beats that never change.
+- Two attributes tell those render checks what a piece of text is. `data-ovs-label` (Pill,
+  ToolChip, RepoCta's chips) holds it to the lower label minimum, 16px. `data-ovs-chrome` marks a
+  window's own title or address bar (BrowserFrame, TerminalReplay, CodePanel): it gets the label
+  minimum too and is left out of the crop, safe-area and reading-time checks, because a push into
+  the content is meant to take the window edge with it. A run with no letter or digit (a check
+  mark, an arrow) is an icon and is not held to a text size.
+- Every template is measured at the start, middle and end of its own camera move, in 16:9 and
+  9:16, by `scripts/tests/template-camera-matrix.test.mjs` in CI: no cropped text and no text
+  below the minimum at any of those frames.
 
 ### `Layer`
 
@@ -339,11 +348,16 @@ scene; the same spot in every scene covers the same part of the product every ti
 Chrome bar is 56px, so `height` must be the capture height plus 56 or the page is
 letterboxed. `scaffold_scene` computes this from the real PNG for you.
 
-Screenshots may only appear inside a `BrowserFrame`. Recordings and AI clips must
-not: wrapping generated footage in browser chrome makes it look like a captured
-page, which STYLE.md's provenance rule forbids.
+A screenshot appears inside a `BrowserFrame` by default. For a video of a real site
+that should fill the frame, `scaffold_scene` with `frame: "none"` (or a beat whose
+`visual.frame` is `"none"`) scaffolds it full-bleed instead: the capture covers the
+stage, top aligned, under the camera. Recordings and AI clips never sit in a
+`BrowserFrame`: wrapping generated footage in browser chrome makes it look like a
+captured page, which STYLE.md's provenance rule forbids.
 
 ### `CodePanel`
+
+Syntax-coloured code in an editor window, with highlighted lines, a scroll offset and a diff mode.
 
 | Prop | Type | Default |
 |---|---|---|
@@ -373,6 +387,8 @@ A diff is a `CodePanel` with `marks`. `scaffold_scene`'s `code-diff` template bu
 ![CodePanel with marks: a diff where two removed lines are tinted red with a minus and three added lines are tinted green with a plus](img/api/codepanel-diff.png)
 
 ### `ChecklistPanel`
+
+A checklist card whose items flip to checked at the frames you give. An item with no `flipAt` stays unchecked.
 
 | Prop | Type | Default |
 |---|---|---|
@@ -464,6 +480,9 @@ Regenerate the synthesized files with `bash scripts/gen-sfx.sh`.
 | `Blip` | `at`, `volume?` (0.3) | UI reveal |
 | `SuccessChime` | `at`, `volume?` (0.35) | Completion |
 | `Bell` | `at`, `volume?` (0.3) | Heavier completion |
+| `SoftClick` | `at`, `volume?` (0.35) | A quieter, rounder click, for a cursor move that should not draw attention |
+| `Bong` | `at`, `volume?` (0.3) | Warm mallet accent, for a reveal that wants a note rather than a click |
+| `Drop` | `at`, `volume?` (0.3) | Low soft thud, for a card, panel or stat landing in place |
 | `MusicBed` | `durationInFrames`, `volume?` (0.16) | Ambient bed, loops |
 
 `TerminalReplay` emits its own typing sounds. Pass `sfx={false}` to silence it.
@@ -743,6 +762,8 @@ the light leak is at its peak on the cut itself):
 
 ### `Window`
 
+A dark app window with an optional title bar, for a constructed panel that should sit in the frame like part of the product.
+
 ![Window with JsonView: real JSON revealed line by line](img/api/window-jsonview.png)
 
 | Prop | Type | Default | Notes |
@@ -773,6 +794,8 @@ being DOM text instead of a recorded terminal).
 
 ### `Check`, `Cross`
 
+A drawn check mark and a cross, for a pass or a fail next to a claim. `Check` strokes its tick in from `at`.
+
 ![Check and Cross inside a Glass panel](img/api/check-cross-glass.png)
 
 | Prop | Type | Default |
@@ -796,6 +819,8 @@ being DOM text instead of a recorded terminal).
 "▸ tool_name" chip: spinner while running, a check once done.
 
 ### `Pill`
+
+A small rounded label for a count, a status or a tag. The render checks hold it to the 16px label minimum.
 
 | Prop | Type | Default |
 |---|---|---|
@@ -907,6 +932,21 @@ the OmniVoice engine, and an agent writing a script needs those fields in one pl
 inputs that matter to that flow. The flow itself, with a worked example, is in [PLANNING.md](PLANNING.md)
 section 4.10.
 
+### `capture_beats`
+
+| Input | Notes |
+|---|---|
+| `videoName` | Required. The video whose `beats.json` is read. |
+| `beatIds` | Only these beats. Defaults to every screenshot and recording beat. An unknown id is refused by name. |
+| `overwrite` | Capture again when the asset exists. Defaults to `false`, so a re-run fills only the gaps. |
+| `deviceScaleFactor` | Passed to both capture tools, whose default is 2. |
+
+Each `screenshot` and `recording` beat is captured with its own `visual.url` and `visual.interactions`, at a
+viewport with the composition's aspect ratio (1440x810 for a 16:9 video, 506x900 for 9:16), to
+`public/images/<beatId>.png` or `public/video/<beatId>.mp4`. The result lists every beat as `captured`,
+`skipped` (no `visual.url`, or already captured) or `failed`, with the reason. See CAPTURE.md, "Every beat in
+one call".
+
 ### `generate_script`
 
 One call from a brief to a beats.json draft. It never calls a model, so it does not write the narration: you do,
@@ -924,6 +964,7 @@ to the word budgets it returns. It never writes a file either, `beats.json` incl
 | `creativeLevel` | `peak`, `mid` or `literal`. Defaults to `production.creativeLevel` in the config, else `mid`. It picks the arc (`packed`, `simple`, `literal`) and whether `draft.visuals` is allowed (it is not at `literal`). |
 | `snapToBars` | `{ bpm, beatsPerBar? }`, as in `plan_beats`: every beat boundary lands on a downbeat. |
 | `language` | A BCP-47 tag, for narration that is not English. The word budgets use that language's pace band, and it is written to `beatsJson.language` so validation holds the draft to the same band. See "Pace by language" in [NARRATION.md](NARRATION.md). |
+| `realOnly` | For a video of a real product, where nothing on screen may be mocked: every beat the arc would construct (`dom-demo`, `higgsfield`) is planned as a screenshot of `appUrl` instead, keeping the arc's lengths and word budgets. Without it, `notes` names those beats. |
 | `draft` | `{ narration, visuals? }`. `narration` maps beat id to the spoken line. `visuals` maps beat id to fields that are shallow-merged over that beat's default visual. Leave `draft` out to get the skeleton. |
 
 A screenshot beat's default visual is `{ captureMethod: "screenshot", url: <appUrl>, interactions: [] }`, which
@@ -938,8 +979,10 @@ Result fields:
 - `beatsJson`: a full beats.json draft. At the skeleton stage no beat has a `vo`. It carries `language` only
   when the input did.
 - `validation`: `{ valid, errors, warnings }`, the `validate_beats` result. Present only at the validated stage.
-- `notes` and `next`: the plan's notes plus the level's review sentence, and what to do next. A beat too short for
-  any whole number of words is named in `notes`, because no narration can pass for it.
+- `notes` and `next`: the plan's notes plus the level's review sentence, and what to do next. Every note is here
+  once (`plan.notes` is empty). A beat too short for any whole number of words is named in `notes`, because no
+  narration can pass for it, and so are the beats the arc constructs (`dom-demo`, `higgsfield`) rather than
+  captures.
 
 What throws, and what does not. A draft that names beat ids the skeleton lacks throws and lists every unknown
 id; so do the `literal` arc with no features, `draft.visuals` at the `literal` level (an empty object too) and a
@@ -1002,20 +1045,27 @@ anything that belongs to no single beat, such as the `language` input disagreein
 With `engine: "omnivoice"` an `omnivoice` check is added. It does not block and it does not load the model: it
 passes when `omnivoice-infer` is on PATH or a python can import `omnivoice`, and otherwise fails with the install
 steps. With any other engine no `omnivoice` check runs. A config that says `omnivoice` also runs the check when
-the input is left out, and the check's detail then warns that `generate_narration` does not read the config.
+the input is left out, since `generate_narration` then uses OmniVoice too.
+
+The `playwright` check passes only for a Playwright installed in the project itself and names that install; a copy
+`npx` finds elsewhere is reported but does not pass. The `project-deps` check confirms Remotion and React resolve
+from the project root, and its fix is the project's install command (`npm install`, or `pnpm install` / `yarn
+install` when that lockfile is present). `init_project` lists the same command first in `nextSteps` until they are
+installed.
 
 ### `generate_narration`
 
 | Input | Notes |
 |---|---|
-| `engine` | `edge-tts` (the default), `say`, `espeak` or `omnivoice`. The input is the only switch. |
+| `engine` | `edge-tts`, `say`, `espeak` or `omnivoice`. Left out, `narration.engine` from `openvidstudio.config.json` is used, then `edge-tts`. |
 | `baseLanguage` | The language `vo` is written in. Defaults to `en`. |
 | `languages` | The languages to narrate. The base language writes to `public/audio/vo/<beatId>.mp3` and every other one to `public/audio/vo/<lang>/<beatId>.mp3`, from each beat's `voTranslations`. |
 | `voices` | A voice per language, keyed by the language tag spelled exactly as in the run. A key is read only when the language it names is being generated, so `{ "hi": ... }` applies when `baseLanguage` is `hi` or `languages` includes `hi`. |
 
-`generate_narration` does not read `narration.engine` or `narration.voice` from `openvidstudio.config.json`, even
-though `init_project` writes both there. Without `engine: "omnivoice"` it uses `edge-tts`, which sends the text to
-Microsoft's speech service, whatever the config says.
+When `engine` is left out, `generate_narration` reads `narration.engine` from `openvidstudio.config.json`, and
+`narration.voice` when the engine is the config's own. An edge-tts voice name such as `en-US-AndrewNeural` is never
+handed to another engine. An explicit input wins. With neither, it uses `edge-tts`, which sends the text to
+Microsoft's speech service. The result's `engineSource` (`input`, `config` or `default`) says which it was.
 
 Captions do not follow the language. They are baked from the base-language `vo` by `scaffold_scene`, so every
 language cut shows the base-language caption, and a project whose base language is that language gets captions in

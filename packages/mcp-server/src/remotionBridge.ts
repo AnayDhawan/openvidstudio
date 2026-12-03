@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as http from "node:http";
+import { spawn } from "node:child_process";
 import { bundle } from "@remotion/bundler";
 import { openBrowser, renderStill, selectComposition, type HeadlessBrowser } from "@remotion/renderer";
 import { chromium, type Page } from "playwright";
@@ -274,6 +275,71 @@ export class RemotionBridgeProtocolError extends Error {
  * callers should catch the resulting timeout and report that beat's render-based checks
  * as skipped with the reason stated, never silently treat a timed-out page as "no findings".
  */
+/**
+ * A stand-in for the frame server Remotion's renderer runs while rendering (#237). OffthreadVideo,
+ * when it believes it is rendering, fetches each frame as an image from
+ * http://localhost:<remotion_proxyPort>/proxy?src=<clip url>&time=<seconds>. The inspection page has
+ * no such server, so a scene that plays a recording never finished mounting and its beat was skipped.
+ * This answers those requests by extracting the frame with ffmpeg from the clip in the bundle
+ * directory. Only files inside the bundle are served.
+ */
+export async function startFrameProxy(bundleDir: string): Promise<{ port: number; close: () => Promise<void> }> {
+  const root = path.resolve(bundleDir);
+  const cache = new Map<string, Buffer>();
+  const extract = (file: string, seek: string[]): Promise<Buffer> =>
+    new Promise((resolve, reject) => {
+      const ff = spawn("ffmpeg", ["-v", "error", ...seek, "-i", file, "-frames:v", "1", "-f", "image2pipe", "-vcodec", "png", "-"]);
+      const out: Buffer[] = [];
+      let err = "";
+      ff.stdout.on("data", (d: Buffer) => out.push(d));
+      ff.stderr.on("data", (d: Buffer) => (err += d.toString()));
+      ff.on("error", reject);
+      ff.on("close", (code) => {
+        const png = Buffer.concat(out);
+        if (code === 0 && png.length > 0) resolve(png);
+        else reject(new Error(`ffmpeg could not read a frame (${seek.join(" ")}) from ${file}: ${err.trim() || `exit ${code}`}`));
+      });
+    });
+  // A request at or past the clip's last frame (frame 89 of a 3 s, 30 fps clip asks for 2.967 s,
+  // after the last frame's 2.9667 s) gets no frame from -ss. Remotion's own compositor holds the
+  // last frame there, so the proxy falls back to a frame from the clip's final tenth of a second.
+  const frameAt = (file: string, seconds: number): Promise<Buffer> =>
+    extract(file, ["-ss", seconds.toFixed(3)]).catch((err: Error) => extract(file, ["-sseof", "-0.1"]).catch(() => Promise.reject(err)));
+
+  const server = http.createServer(async (req, res) => {
+    const cors = { "Access-Control-Allow-Origin": "*" };
+    try {
+      const reqUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (reqUrl.pathname !== "/proxy") {
+        res.writeHead(404, cors);
+        res.end();
+        return;
+      }
+      const src = reqUrl.searchParams.get("src") ?? "";
+      const seconds = Math.max(0, Number(reqUrl.searchParams.get("time") ?? "0") || 0);
+      const rel = decodeURIComponent(new URL(src, "http://127.0.0.1").pathname);
+      const file = path.join(root, rel);
+      if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) {
+        res.writeHead(500, { ...cors, "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: `No clip at ${rel} in the bundle` }));
+        return;
+      }
+      const key = `${file}@${seconds.toFixed(3)}`;
+      const png = cache.get(key) ?? (await frameAt(file, seconds));
+      if (cache.size < 2000) cache.set(key, png);
+      res.writeHead(200, { ...cors, "Content-Type": "image/png", "Cache-Control": "no-store" });
+      res.end(png);
+    } catch (err) {
+      res.writeHead(500, { ...cors, "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  return { port, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+}
+
 export async function openSeekablePage(opts: {
   page: Page;
   bundleUrl: string;
@@ -286,13 +352,18 @@ export async function openSeekablePage(opts: {
    * the first frame of the whole composition would.
    */
   initialFrame?: number;
+  /**
+   * The port of a frame proxy (startFrameProxy) that answers OffthreadVideo's frame requests. Without
+   * one, a scene that plays a recording can never finish mounting, so its beat cannot be measured.
+   */
+  proxyPort?: number;
 }): Promise<void> {
   const { page, bundleUrl, composition } = opts;
   const timeoutMs = opts.timeoutMs ?? 20000;
   const initialFrame = Math.max(0, Math.min(composition.durationInFrames - 1, Math.round(opts.initialFrame ?? 0)));
 
   await page.addInitScript(
-    ({ timeoutMs: t, initialFrame: f0 }: { timeoutMs: number; initialFrame: number }) => {
+    ({ timeoutMs: t, initialFrame: f0, proxyPort: pp }: { timeoutMs: number; initialFrame: number; proxyPort: number | null }) => {
       const w = window as unknown as Record<string, unknown>;
       w.remotion_puppeteerTimeout = t;
       w.remotion_isMainTab = true;
@@ -302,7 +373,7 @@ export async function openSeekablePage(opts: {
       w.remotion_inputProps = "{}";
       w.remotion_initialFrame = f0;
       w.remotion_attempt = 1;
-      w.remotion_proxyPort = null;
+      w.remotion_proxyPort = pp;
       w.remotion_audioEnabled = false;
       w.remotion_videoEnabled = true;
       w.remotion_logLevel = "error";
@@ -315,7 +386,7 @@ export async function openSeekablePage(opts: {
       proc.env = { ...(proc.env ?? {}), NODE_ENV: "production" };
       w.process = proc;
     },
-    { timeoutMs, initialFrame },
+    { timeoutMs, initialFrame, proxyPort: opts.proxyPort ?? null },
   );
 
   await page.goto(bundleUrl, { waitUntil: "load", timeout: timeoutMs });

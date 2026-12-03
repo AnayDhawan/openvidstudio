@@ -60,6 +60,7 @@ export const CodePanel: React.FC<{
       }}
     >
       <div
+        data-ovs-chrome=""
         style={{
           height: 48,
           display: "flex",

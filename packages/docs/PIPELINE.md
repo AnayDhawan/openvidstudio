@@ -12,7 +12,10 @@ intake process: read that first, before hand-writing a `beats.json`.
 
 ## 0. Prereqs (once per machine)
 - Install dependencies for the scaffolded project (`@openvidstudio/core`
-  plus Remotion/React, see the project's own `package.json`).
+  plus Remotion/React, see the project's own `package.json`). `init_project`
+  puts the install command first in `nextSteps` until they are installed, and
+  `preflight`'s `project-deps` check fails, with that command as its fix,
+  while Remotion or React does not resolve from the project.
 - An SFX pack exists at `public/sfx/` (regen: `bash scripts/gen-sfx.sh`,
   needs ffmpeg). Anything you import from outside the pack goes in
   `public/imported_audios/` instead, kept separate so it is always clear
@@ -107,6 +110,9 @@ One file per beat. **How a scene gets written depends on the creative level in t
   `DirectedShot` to give a capture a move.
 - **literal, or a tight time budget: use a template.** `scaffold_scene` in its default
   `"template"` mode emits a scene that renders as-is from the beat's own copy and duration.
+  A screenshot scene sits in a `BrowserFrame` window by default; pass `frame: "none"` to
+  `scaffold_scene` (or set `visual.frame: "none"` on the beat) for a full-bleed capture that
+  covers the frame under the camera, the way a recording does.
   The `before-after` template shows two captures of one screen: wiped (the after sweeps over the
   before) or side by side, stacked in a portrait frame. Capture them with `capture_screenshot` as the
   beats `<beatId>-before` and `<beatId>-after`, so they land at `public/images/<beatId>-before.png` and
@@ -255,9 +261,9 @@ draft render:
   size, reading time, contrast, em dashes, safe area, HUD overlap, dead frames, brand palette),
   so an agent without image input reviews from the numbers. A beat that cannot be mounted is
   reported as skipped, never as clean. A beat that plays a video clip (a screen recording or an imported clip) through `OffthreadVideo` is
-  always one of them: it gets a `render-skipped` finding, so a `validate_scenes` run with any
-  such beat is not a clean pass. Review that beat in a draft `render_video` and
-  `qc_extract_frames`, or capture it as a screenshot beat if the checks matter more than the motion.
+  measured like any other: the checks serve its frames through a local ffmpeg frame proxy. It gets a
+  `render-skipped` finding only when the clip file is missing (the finding names the expected path)
+  or ffmpeg cannot decode it; then review it in a draft `render_video` and `qc_extract_frames`.
 
 Then `validate_scenes` with `render: true` is the gate before stitching and rendering.
 
@@ -510,7 +516,7 @@ VO specifically, silently omits the layer with no warning:
 | Screenshot | `public/images/<beatId>.png` | `capture_screenshot` | the `real-screenshot` scene `scaffold_scene` generates |
 | Before and after captures | `public/images/<beatId>-before.png`, `public/images/<beatId>-after.png` | `capture_screenshot` (with beatId `<beatId>-before` and `<beatId>-after`) | the `before-after` scene `scaffold_scene` generates |
 | Recording / Higgsfield clip | `public/video/<beatId>.mp4` | `capture_screen_recording` / `import_higgsfield_clip` | the `real-recording` / `higgsfield-clip` scene `scaffold_scene` generates |
-| VO narration | `public/audio/vo/<beatId>.mp3` | `generate_narration` (edge-tts unless `engine` is passed; it does not read `narration.engine` from the config), or dev-provided | `stitch_composition`, only if the file exists at this exact path when it runs |
+| VO narration | `public/audio/vo/<beatId>.mp3` | `generate_narration` (the `engine` input, else `narration.engine` from the config, else edge-tts), or dev-provided | `stitch_composition`, only if the file exists at this exact path when it runs |
 | Music bed | `public/audio/music-bed.mp3` | (dev-provided, or a copy of the built-in `public/sfx/music-bed.mp3`) | `stitch_composition`, only if the file exists at this exact path when it runs |
 | Built-in SFX | `public/sfx/<name>.{wav,mp3}` | `scripts/gen-sfx.sh`, ships with the template | `@openvidstudio/core`'s `sfx.tsx` helpers |
 | Imported SFX / music | `public/imported_audios/<id>.<ext>` | dropped in by hand, or `plan_sound_effects` (Freesound provider) | scenes, via `staticFile("imported_audios/<id>.<ext>")` |

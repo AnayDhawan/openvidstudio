@@ -71,6 +71,11 @@ export interface SceneContext {
   captureWidth?: number;
   captureHeight?: number;
   /**
+   * How a screenshot sits on the stage (#239): "browser" (the default) inside a BrowserFrame window,
+   * "none" full-bleed, the capture covering the whole stage under the camera, like a recording.
+   */
+  captureFrame?: "browser" | "none";
+  /**
    * The real recording's own length, in frames at the beat's fps, probed from the file on
    * disk (see scenes/videoDuration.ts). When it's shorter than durationFrames -- almost
    * every beat, since a beat's duration is planned and a recording's is whatever actually
@@ -271,6 +276,7 @@ function cursorActorJsx(
 /* ------------------------------------------------------------------ capture */
 
 function browserCapture(ctx: SceneContext): string {
+  if (ctx.captureFrame === "none") return browserCaptureFullBleed(ctx);
   const w = ctx.captureWidth ?? 1440;
   const h = ctx.captureHeight ?? 900;
   // BrowserFrame adds a chrome bar above the page.
@@ -349,6 +355,70 @@ export const ${ctx.componentName}: React.FC = () => {
             />
           </BrowserFrame>
         </div>
+        ${cursorJsx ?? ""}
+      </Layer>
+    </CinematicScene>
+  );
+};
+`;
+}
+
+/**
+ * A screenshot with no window around it (#239): the capture covers the whole stage, top aligned, and
+ * the camera pushes in from the full frame. For a video of a real site that should fill the frame,
+ * which the default BrowserFrame window does not. The capture is scaled up to cover, so a 2x capture
+ * keeps the text sharp; the push is held to MAX_CAPTURE_PUSH for the same reason as the window version.
+ */
+function browserCaptureFullBleed(ctx: SceneContext): string {
+  const w = ctx.captureWidth ?? 1440;
+  const h = ctx.captureHeight ?? 900;
+  const stage = stageOf(ctx);
+  const cx = Math.round(stage.w / 2);
+  const cy = Math.round(stage.h / 2);
+  const end = Math.min(MAX_CAPTURE_PUSH, 1.12);
+  const mid = Math.round(ctx.durationFrames * 0.55);
+  const cap = captionWindow(ctx.durationFrames);
+  // Drift down the page as the camera pushes, never past what a push of this size keeps on screen.
+  const drift = Math.round((stage.h / 2) * (1 - 1 / end) * 0.8);
+
+  const cursorJsx = ctx.cursorViewport
+    ? (() => {
+        const vw = ctx.cursorViewport!.width;
+        const vh = ctx.cursorViewport!.height;
+        // object-fit: cover, top aligned: scale to cover both axes, centre horizontally, top at 0.
+        const scale = Math.max(stage.w / vw, stage.h / vh);
+        const offsetX = (stage.w - vw * scale) / 2;
+        return cursorActorJsx(ctx.cursorPoints, ctx.cursorViewport, (x, y) => ({ x: offsetX + x * scale, y: y * scale }));
+      })()
+    : null;
+  const coreImports = ["CinematicScene", "Layer", "Caption", "E"];
+  if (cursorJsx) coreImports.push("CursorActor");
+
+  return `${HEADER(ctx.beatId, "browser-capture", ctx.description)}
+//
+// Full-bleed (frame: "none"): the real capture (${w}x${h}) covers the whole stage, top aligned,
+// with no browser window around it, and the camera pushes in from the full frame. For a window,
+// re-run scaffold_scene with frame: "browser" (the default).
+${cursorJsx ? "//\n// Cursor path is real: measured from each interaction's DOM target during capture.\n" : ""}
+import React from "react";
+import { Img, staticFile } from "remotion";
+import { ${coreImports.join(", ")} } from "@openvidstudio/core";
+
+export const ${ctx.componentName}: React.FC = () => {
+  return (
+    <CinematicScene
+      camera={[
+        { frame: 0, x: ${cx}, y: ${cy}, scale: 1 },
+        { frame: ${mid}, x: ${cx}, y: ${cy + Math.round(drift / 2)}, scale: ${Math.round(((1 + end) / 2) * 100) / 100}, easing: E.cinematic },
+        { frame: ${ctx.durationFrames}, x: ${cx}, y: ${cy + drift}, scale: ${end}, easing: E.drift },
+      ]}
+      overlay={<Caption text="${esc(captionLine(ctx.vo))}" at={${cap.at}} out={${cap.out}} fontSize={30} position="${captionPosition(ctx.beatId)}" />}
+    >
+      <Layer depth={0}>
+        <Img
+          src={staticFile("images/${ctx.beatId}.png")}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }}
+        />
         ${cursorJsx ?? ""}
       </Layer>
     </CinematicScene>
@@ -645,7 +715,7 @@ ${SAFE_WRAP(stage, `          <div style={{ display: "flex", ${stage.portrait ? 
                 boxShadow: panelShadow(true),
                 padding: 30,
                 fontFamily: uiStack(),
-                fontSize: 24,
+                fontSize: 26,
                 color: color.textSecondary,
               }}
             >
@@ -840,7 +910,7 @@ const Side: React.FC<{ tag: string; title: string; accent: string; body: string 
   >
     <span style={{ fontFamily: monoStack(), fontSize: 20, color: accent }}>{tag}</span>
     <span style={{ fontFamily: monoStack(), fontSize: 34, color: color.textPrimary }}>{title}</span>
-    <span style={{ fontFamily: uiStack(), fontSize: 24, lineHeight: 1.45, color: color.textSecondary }}>{body}</span>
+    <span style={{ fontFamily: uiStack(), fontSize: 26, lineHeight: 1.45, color: color.textSecondary }}>{body}</span>
   </div>
 );
 

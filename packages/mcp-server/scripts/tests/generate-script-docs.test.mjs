@@ -83,7 +83,8 @@ const validated = runGenerateScript({ projectRoot: root, ...oneCall });
   check("the by-hand beats.json passes validate_beats", byHandResult.valid === true && byHandResult.errors.length === 0);
   check("the old route's beatsJson deep-equals generate_script's", same(byHand, validated.beatsJson));
   check("both routes report the same validation", same(byHandResult, validated.validation));
-  check("the plan generate_script returns is the plan_beats plan", same(plan, skeleton.plan));
+  // #240: every note is in the top-level notes once, so the returned plan carries no notes of its own.
+  check("the plan generate_script returns is the plan_beats plan, its notes moved to notes", same({ ...plan, notes: [] }, skeleton.plan) && plan.notes.every((n) => skeleton.notes.includes(n)));
   check("the skeleton's beatsJson is the validated one with no lines", same(skeleton.beatsJson.beats.map(({ vo, ...rest }) => rest), validated.beatsJson.beats.map(({ vo, ...rest }) => rest)));
 }
 
@@ -143,9 +144,11 @@ console.log("\n== the docs state the facts the reviews asked for ==");
   check("the rhythm warning is said to be a note, and to fire for every arc's skeleton", /nearly uniform/.test(s) && /warn/i.test(s));
   check("the skeleton notes name a beat too short for any narration", /too short/.test(s + apiFlat));
 
-  check("API.md says generate_narration does not read narration.engine or narration.voice", /does not read `?narration\.engine`? or `?narration\.voice`?/.test(apiFlat));
-  check("PLANNING.md says the same and names the edge-tts and Microsoft consequence", /does not read/.test(s) && /narration\.engine/.test(s) && /Microsoft/.test(s));
-  check("README says a config set to omnivoice also triggers the preflight check, with a warning", /config/.test(readme) && /also (runs|triggers)/i.test(readme) && /does not read the config/.test(readme));
+  // #234: generate_narration falls back to the config's narration.engine and narration.voice.
+  check("API.md says generate_narration reads narration.engine from the config when the input is left out", /reads `narration\.engine` from `openvidstudio\.config\.json`/.test(apiFlat) && /An explicit input wins/.test(apiFlat) && /engineSource/.test(apiFlat));
+  check("...and no longer says it does not read the config", !/does not read `?narration\.engine`?/.test(apiFlat));
+  check("PLANNING.md names the order (input, config, edge-tts) and the Microsoft consequence", /else `narration\.engine` from `openvidstudio\.config\.json`, else `edge-tts`/.test(s) && /Microsoft/.test(s) && !/does not read/.test(s));
+  check("README says a config set to omnivoice also triggers the preflight check, with no warning", /`narration\.engine` to `omnivoice`/.test(readme) && !/does not read the config/.test(readme));
 
   check("API.md puts the multilingual caption limit in the generate_narration and stitch_composition entries", ["generate_narration", "stitch_composition"].every((tool) => {
     const start = api.indexOf(`### \`${tool}\``);
@@ -162,7 +165,7 @@ console.log("\n== the docs state the facts the reviews asked for ==");
   check("...no longer says fit_beats is 'what to trust over the table'", !/what to trust over the table/.test(pace));
   check("...says fit_beats still clamps into the band and lists unfittable lines", /still clamped into the language's band/.test(pace) && /`unfittable`/.test(pace));
   check("...says the English band falls back for the base language, and voTranslations lines for an unmeasured tag are not pace-checked", /Any other base language gets the English band/.test(pace) && /`voTranslations` lines for an unmeasured tag are not pace-checked/.test(pace));
-  check("...says generate_narration reads neither narration.engine nor narration.voice", /does not read `narration\.engine` or `narration\.voice`/.test(narration));
+  check("...says narration.engine in the config switches the engine and the input wins", /set `narration\.engine` to `omnivoice`/.test(narration) && /the input wins when both are given/.test(narration) && !/does not read `narration\.engine`/.test(narration));
 }
 
 console.log("\n== every tool the docs describe exists, and every input they list is real ==");

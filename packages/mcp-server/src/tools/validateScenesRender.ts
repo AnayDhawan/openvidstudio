@@ -11,6 +11,7 @@ import {
   resolveComposition,
   seekToFrame,
   serveBundleDirectory,
+  startFrameProxy,
 } from "../remotionBridge";
 import sharp from "sharp";
 import { compareFrames } from "../frameDiff";
@@ -131,6 +132,12 @@ export interface RenderBeat {
   id: string;
   start: number;
   duration: number;
+  /**
+   * Absolute frames to measure instead of the default spread across the beat (10% to 90%), for a
+   * caller that needs specific moments, such as the start, middle and end of a camera move (#207).
+   * Frames outside the beat are clamped into it.
+   */
+  sampleFrames?: number[];
 }
 
 export interface RenderCheckInput {
@@ -169,6 +176,12 @@ interface TextProbe {
   overhangPx: number;
   /** Inside a data-ovs-hud element (ChapterHud): chrome, exempt from size and reading checks. */
   hud?: boolean;
+  /**
+   * Inside a data-ovs-chrome element: a window's own title bar or address bar (BrowserFrame,
+   * TerminalReplay, CodePanel). Held to the label minimum, and exempt from the crop, safe-area and
+   * reading checks, because a camera push into the content is meant to take the window edge with it.
+   */
+  chrome?: boolean;
   /** Furthest the text box reaches past the title-safe inset, in output pixels (0 if inside). */
   safeOverhangPx?: number;
   /** Largest share of the text box covered by a HUD element it is not part of, 0 to 1. */
@@ -230,12 +243,14 @@ function probePage(args: { safeX: number; safeY: number }): TextProbe[] {
     let hidden = false;
     let label = false;
     let hud = false;
+    let chrome = false;
     const clips: Box[] = [];
     for (let a: HTMLElement | null = el; a && a !== document.body; a = a.parentElement) {
       const cs = getComputedStyle(a);
       if (cs.display === "none" || cs.visibility === "hidden") hidden = true;
       if (a.hasAttribute("data-ovs-label")) label = true;
       if (a.hasAttribute("data-ovs-hud")) hud = true;
+      if (a.hasAttribute("data-ovs-chrome")) chrome = true;
       opacity *= Number.parseFloat(cs.opacity);
       // An overflow clip inside the stage hides text on purpose (a scrolling terminal, a
       // masked reveal). The stage's own parent is the camera viewport and is the crop this
@@ -281,6 +296,7 @@ function probePage(args: { safeX: number; safeY: number }): TextProbe[] {
       croppedRatio,
       overhangPx,
       hud,
+      chrome,
       safeOverhangPx,
       hudOverlap,
       rgba,
@@ -515,7 +531,7 @@ export function judgeBeat(opts: {
   for (const probes of samples) {
     const seen = new Set<string>();
     for (const p of probes) {
-      if (p.inStage && p.opacity >= 0.5 && p.croppedRatio > CROP_RATIO && p.overhangPx > CROP_MIN_PX) {
+      if (p.inStage && !p.chrome && p.opacity >= 0.5 && p.croppedRatio > CROP_RATIO && p.overhangPx > CROP_MIN_PX) {
         seen.add(p.text);
       }
     }
@@ -538,7 +554,9 @@ export function judgeBeat(opts: {
   for (const probes of samples) {
     for (const p of probes) {
       if (p.hud) continue; // HUD chrome is deliberately small
-      const min = p.mono ? minimums.mono : p.label ? minimums.label : minimums.body;
+      // A run with no letter or digit (a check mark, an arrow, a bullet) is an icon, not something read.
+      if (!/[\p{L}\p{N}]/u.test(p.text)) continue;
+      const min = p.mono ? minimums.mono : p.label || p.chrome ? minimums.label : minimums.body;
       if (p.fontPx < min - 0.5) small.set(p.text, Math.min(small.get(p.text) ?? Infinity, p.fontPx));
     }
   }
@@ -558,7 +576,7 @@ export function judgeBeat(opts: {
 
   // Reading time: unique non-code text seen in the beat, against how long the beat is up.
   const unique = new Set<string>();
-  for (const probes of samples) for (const p of probes) if (!p.mono && !p.hud) unique.add(p.text);
+  for (const probes of samples) for (const p of probes) if (!p.mono && !p.hud && !p.chrome) unique.add(p.text);
   const words = [...unique].reduce((n, t) => n + wordsIn(t), 0);
   const seconds = beat.duration / fps;
   const needed = words / MAX_READING_WORDS_PER_SEC + READING_OVERHEAD_SEC;
@@ -595,7 +613,7 @@ export function judgeBeat(opts: {
   for (const probes of samples) {
     const seen = new Set<string>();
     for (const p of probes) {
-      if (!p.hud && p.opacity >= 0.5 && (p.safeOverhangPx ?? 0) > SAFE_SLOP_PX && p.overhangPx <= CROP_MIN_PX) seen.add(p.text);
+      if (!p.hud && !p.chrome && p.opacity >= 0.5 && (p.safeOverhangPx ?? 0) > SAFE_SLOP_PX && p.overhangPx <= CROP_MIN_PX) seen.add(p.text);
     }
     for (const t of seen) unsafe.set(t, (unsafe.get(t) ?? 0) + 1);
   }
@@ -678,16 +696,47 @@ export function judgeBeat(opts: {
 
 function sampleFrames(beat: RenderBeat): number[] {
   const last = Math.max(0, beat.duration - 1);
+  if (beat.sampleFrames && beat.sampleFrames.length > 0) {
+    return [...new Set(beat.sampleFrames.map((f) => Math.min(beat.start + last, Math.max(beat.start, Math.round(f)))))];
+  }
   const frames = SAMPLE_FRACTIONS.map((f) => beat.start + Math.min(last, Math.round(beat.duration * f)));
   return [...new Set(frames)];
 }
 
+/** The installed @remotion/renderer version, for error messages. */
+export function installedRemotionVersion(): string {
+  try {
+    return (require("@remotion/renderer/package.json") as { version?: string }).version ?? "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * The error a beat failure should end the whole call with, or null when the beat is only
+ * skipped. Only a Remotion bridge protocol mismatch is fatal: its message already names the
+ * siteVersion the bundle reports and the one the bridge expects, and this adds the installed
+ * Remotion version and what to do.
+ */
+export function fatalRenderError(err: unknown, remotionVersion: string = installedRemotionVersion()): Error | null {
+  if (!(err instanceof RemotionBridgeProtocolError)) return null;
+  // waitForRenderReady raises its timeout as a protocol error too, but a beat that never finishes
+  // rendering (a missing clip holds it open) is that beat's problem, not a bridge mismatch: a skip.
+  if (/waiting for window\.remotion_renderReady/.test(err.message)) return null;
+  const detail = err.message.split(" Original:")[0];
+  return new Error(
+    `validate_scenes cannot measure renders with @remotion/renderer ${remotionVersion}: the inspection bridge ` +
+      `does not match this Remotion version. ${detail} No beat was measured, so this is an error rather than ` +
+      "a render-skipped warning. Pin @remotion/* back to the version the bridge supports, or update the bridge in " +
+      "remotionBridge.ts after checking the new protocol.",
+  );
+}
+
 /**
  * The reason a beat was skipped, with the cause added when it is known. A scene that plays a
- * video clip through OffthreadVideo (a screen recording or an imported clip) cannot be mounted
- * here (openSeekablePage has no video proxy), and the bare timeout names nothing a user can act
- * on. When the clip file is missing the render also never becomes ready (a missing capture holds
- * it open), so that is named first and OffthreadVideo is not blamed. Only OffthreadVideo is
+ * video clip through OffthreadVideo (a screen recording or an imported clip) is served by the
+ * frame proxy (#237), so it mounts unless the clip is missing (a missing capture holds the render
+ * open, so that is named first) or the proxy cannot serve it in time. Only OffthreadVideo is
  * matched: nothing in the bridge's source says a plain <Video> fails the same way. Any other
  * reason, or a scene without OffthreadVideo, is returned as is.
  */
@@ -701,8 +750,9 @@ export function explainSkippedBeat(reason: string, sceneSource: string | null, c
     );
   }
   return (
-    `${reason} This beat plays a video clip (a screen recording or an imported clip) through OffthreadVideo, which the render checks cannot mount, so it was not measured ` +
-    `(text size, framing and dead frames did not run). Check it in a draft render_video (draft: true) and pull its frames with qc_extract_frames.`
+    `${reason} This beat plays a video clip (a screen recording or an imported clip) through OffthreadVideo, and the clip file is there, but the ` +
+    `frame proxy could not serve its frames in time (often a codec ffmpeg cannot decode), so it was not measured ` +
+    `(text size, framing and dead frames did not run). Check the file plays with ffmpeg, or review the beat in a draft render_video (draft: true) and pull its frames with qc_extract_frames.`
   );
 }
 
@@ -729,6 +779,8 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
   const bundleMs = input.bundleDir ? 0 : Date.now() - bundleStarted;
 
   const server = await serveBundleDirectory(bundleDir);
+  // Answers OffthreadVideo's frame requests, so a beat that plays a recording is measured (#237).
+  const frameProxy = await startFrameProxy(bundleDir);
   const remotionBrowser = await openRenderBrowser();
   let browser: Browser | null = null;
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ovs-validate-scenes-"));
@@ -752,7 +804,7 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
         deviceScaleFactor: 1,
       });
       try {
-        await openSeekablePage({ page: opened, bundleUrl: server.url, composition, timeoutMs: BEAT_TIMEOUT_MS, initialFrame });
+        await openSeekablePage({ page: opened, bundleUrl: server.url, composition, timeoutMs: BEAT_TIMEOUT_MS, initialFrame, proxyPort: frameProxy.port });
       } catch (err) {
         await opened.close().catch(() => undefined);
         throw err;
@@ -800,8 +852,13 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
         );
         measured++;
       } catch (err) {
-        // A beat that cannot mount (a recording through OffthreadVideo is the known case, see
-        // openSeekablePage) is reported as skipped. It is never treated as "no findings".
+        // A bridge protocol mismatch means no beat of this or any other video can be measured
+        // with the installed Remotion (#235). It fails the call instead of becoming one more
+        // "render-skipped" warning, which is how the 4.0.543 bump once went unnoticed.
+        const fatal = fatalRenderError(err);
+        if (fatal) throw fatal;
+        // A beat that cannot mount (a missing capture, or a clip the frame proxy cannot decode)
+        // is reported as skipped. It is never treated as "no findings".
         const raw = err instanceof Error ? err.message : String(err);
         const sceneSource = readSceneSource(input.projectRoot, input.videoName, beat.id);
         const clipRel = sceneSource === null ? null : clipRelPathFor(sceneSource, beat.id);
@@ -833,6 +890,7 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
     await browser?.close().catch(() => undefined);
     await remotionBrowser.close({ silent: true });
     await server.close();
+    await frameProxy.close();
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 

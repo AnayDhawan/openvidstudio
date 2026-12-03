@@ -179,15 +179,6 @@ export const OMNIVOICE_INSTALL_FIX =
   "The first run downloads the k2-fsa/OmniVoice model (about 3 GB); later runs may still check Hugging Face for a " +
   "newer version unless HF_HUB_OFFLINE=1 is set.";
 
-/**
- * generate_narration takes its engine from its own input and never reads narration.engine, so a check that
- * passed because of the config alone would let the text go to the default engine's service while the user
- * believes it stays on the machine.
- */
-const OMNIVOICE_CONFIG_ONLY_WARNING =
-  ' Note: narration.engine is "omnivoice" in openvidstudio.config.json, but generate_narration does not read the ' +
-  'config. Call it with engine: "omnivoice", or it uses edge-tts and sends the text to Microsoft.';
-
 export interface OmnivoiceProbe {
   ok: boolean;
   detail: string;
@@ -246,6 +237,36 @@ export function checkNodeVersion(version: string): { ok: boolean; fix?: string }
   return { ok: false, fix: `Install Node ${MIN_NODE_MAJOR} or newer from nodejs.org.` };
 }
 
+/** A package as installed in the project itself, or null. Looks only under the project root. */
+export function resolveFromProject(projectRoot: string, pkg: string): { version: string; dir: string } | null {
+  try {
+    const pj = require.resolve(`${pkg}/package.json`, { paths: [projectRoot] });
+    // require.resolve walks up past the project; only an install inside it counts. It returns the
+    // real path, so the project root is compared as a real path too: on macOS the temp folder
+    // /var/... is a symlink to /private/var/..., and any project reached through a symlink would
+    // otherwise read as having nothing installed.
+    const real = (p: string) => {
+      try {
+        return fs.realpathSync(p);
+      } catch {
+        return path.resolve(p);
+      }
+    };
+    if (!real(pj).startsWith(real(projectRoot) + path.sep)) return null;
+    const version = (JSON.parse(fs.readFileSync(pj, "utf8")) as { version?: string }).version ?? "unknown";
+    return { version, dir: path.dirname(pj) };
+  } catch {
+    return null;
+  }
+}
+
+/** The install command for the project, from its lockfile (npm when there is none). */
+export function installCommand(projectRoot: string): string {
+  if (fs.existsSync(path.join(projectRoot, "pnpm-lock.yaml"))) return "pnpm install";
+  if (fs.existsSync(path.join(projectRoot, "yarn.lock"))) return "yarn install";
+  return "npm install";
+}
+
 export async function runPreflight(input: PreflightInput): Promise<PreflightResult> {
   const projectRoot = resolveProjectRoot(input.projectRoot);
   const config = loadConfig(projectRoot);
@@ -280,16 +301,41 @@ export async function runPreflight(input: PreflightInput): Promise<PreflightResu
   // On Windows, npx is a .cmd shim, and Node refuses to spawn a batch file with shell:false
   // (EINVAL), which reported Playwright as missing even when it was installed. The command is a
   // fixed string with no user input, so routing it through cmd.exe is safe.
-  const pw =
-    process.platform === "win32"
-      ? spawnSync("npx playwright --version", { cwd: projectRoot, encoding: "utf8", shell: true })
-      : spawnSync("npx", ["playwright", "--version"], { cwd: projectRoot, encoding: "utf8" });
-  const pwOk = pw.status === 0;
+  //
+  // The project's own install is what counts (#241): npx falls back to a global or a cached copy, so
+  // in a project with no node_modules it used to report some other Playwright version as a pass.
+  // The check now resolves playwright from the project root and says which install it found.
+  const projectPw = resolveFromProject(projectRoot, "playwright");
+  let pwElsewhere = "";
+  if (!projectPw) {
+    const pw =
+      process.platform === "win32"
+        ? spawnSync("npx --no-install playwright --version", { cwd: projectRoot, encoding: "utf8", shell: true })
+        : spawnSync("npx", ["--no-install", "playwright", "--version"], { cwd: projectRoot, encoding: "utf8" });
+    if (pw.status === 0) pwElsewhere = ` (npx found ${(pw.stdout ?? "").trim()} outside the project, which capture does not use)`;
+  }
   checks.push({
     name: "playwright",
-    ok: pwOk,
-    detail: pwOk ? (pw.stdout ?? "").trim() : "playwright not resolvable in this project",
-    fix: pwOk ? undefined : "npm install playwright && npx playwright install chromium",
+    ok: projectPw !== null,
+    detail: projectPw
+      ? `playwright ${projectPw.version} installed in this project (${projectPw.dir})`
+      : `playwright is not installed in this project${pwElsewhere}`,
+    fix: projectPw ? undefined : `${installCommand(projectRoot)} && npx playwright install chromium`,
+    blocking: true,
+  });
+
+  // Remotion and React come from the project, not from this server: render_video, render_stills and
+  // validate_scenes with render: true bundle the project's own src (#241).
+  const remotionDep = resolveFromProject(projectRoot, "remotion");
+  const reactDep = resolveFromProject(projectRoot, "react");
+  const depsOk = remotionDep !== null && reactDep !== null;
+  checks.push({
+    name: "project-deps",
+    ok: depsOk,
+    detail: depsOk
+      ? `remotion ${remotionDep.version} and react ${reactDep.version} resolve from the project`
+      : `${[remotionDep ? null : "remotion", reactDep ? null : "react"].filter(Boolean).join(" and ")} not installed in this project, so nothing can render yet`,
+    fix: depsOk ? undefined : `${installCommand(projectRoot)} (in ${projectRoot})`,
     blocking: true,
   });
 
@@ -321,7 +367,7 @@ export async function runPreflight(input: PreflightInput): Promise<PreflightResu
     name: "chromium",
     ok: chromiumOk,
     detail: chromiumOk
-      ? `resolved build present at ${chromiumPath} (playwright ${playwrightVersion})`
+      ? `resolved build present at ${chromiumPath} (playwright ${playwrightVersion}, the install this server's capture uses)`
       : chromiumPath
         ? `playwright ${playwrightVersion} expects a build at ${chromiumPath}, which does not exist` +
           (process.env.PLAYWRIGHT_BROWSERS_PATH
@@ -407,7 +453,7 @@ export async function runPreflight(input: PreflightInput): Promise<PreflightResu
     checks.push({
       name: "omnivoice",
       ok: omnivoice.ok,
-      detail: input.engine === undefined ? `${omnivoice.detail}.${OMNIVOICE_CONFIG_ONLY_WARNING}` : omnivoice.detail,
+      detail: omnivoice.detail,
       fix: omnivoice.ok ? undefined : OMNIVOICE_INSTALL_FIX,
       blocking: false,
     });
@@ -515,8 +561,8 @@ export function registerPreflight(server: McpServer): void {
         "engine instead: it looks for omnivoice-infer on PATH, then for a python that can import omnivoice, and " +
         "adds an omnivoice check whose fix is the install command and the Python requirement (the first run " +
         "downloads the model). Without the input, narration.engine in the config picks the engine for these " +
-        "checks, but generate_narration does not read that setting: it must be called with engine: \"omnivoice\" " +
-        "too, or it uses edge-tts and sends the text to Microsoft. With edge-tts it also lists the languages that have " +
+        "checks, the same way generate_narration picks its engine when its own engine input is left out. With " +
+        "edge-tts it also lists the languages that have " +
         "an edge-tts voice (edge-tts --list-voices, which needs the network: a failed listing is a note, never a " +
         "blocker) in an edge-tts-languages check and in edgeTtsLanguages. Pass language (hi, pt-BR) to check one: a " +
         "language with no voice fails that check, and blocks, with the whole list; only the language is checked, " +

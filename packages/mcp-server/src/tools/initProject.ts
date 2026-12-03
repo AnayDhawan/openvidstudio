@@ -13,6 +13,7 @@ import {
   writeRegistry,
 } from "./stitchComposition";
 import { runTool } from "./mcp";
+import { installCommand, resolveFromProject } from "./preflight";
 
 export interface InitProjectInput {
   name: string;
@@ -108,6 +109,14 @@ export function runInitProject(input: InitProjectInput): InitProjectResult {
   // scaffold_scene. Without it a new user has nothing to run and no worked example
   // to copy, and any failure in ffmpeg or capture surfaces several steps later.
   const nextSteps: string[] = [];
+  // The scaffold ships a package.json but no node_modules, and render_video fails far from that
+  // cause on a clean machine (#241). The install comes first.
+  if (!resolveFromProject(projectRoot, "remotion")) {
+    nextSteps.push(
+      `Install the project's dependencies first: run ${installCommand(projectRoot)} in ${projectRoot}. ` +
+        "Remotion, React and Playwright come from the project, and nothing renders until they are installed; preflight's project-deps check confirms it.",
+    );
+  }
   if (input.demo) {
     const fps = config.videoConfig.fps;
     const url = config.capture.appUrl;

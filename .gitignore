@@ -27,6 +27,8 @@ output/
 *.mp4
 *.mov
 *.webm
+# The primitive gallery's clips are generated docs assets, tracked on purpose (#208).
+!packages/docs/img/primitives/*.mp4
 
 # Python wheels. packages/mcp-server's Python dependencies are installed from PyPI, never
 # vendored; 13 stray wheels were removed in #169 and this keeps them from coming back.

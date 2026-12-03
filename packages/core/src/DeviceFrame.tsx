@@ -31,6 +31,7 @@ export const BrowserFrame: React.FC<{
       }}
     >
       <div
+        data-ovs-chrome=""
         style={{
           height: 56,
           display: "flex",

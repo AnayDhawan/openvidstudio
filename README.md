@@ -40,7 +40,7 @@ You ask your agent for a video. openvidstudio gives it the tools to actually mak
 
 Claude Code, Cursor, or any other client that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io) can drive it, through
-<!-- tools:base -->forty-two<!-- /tools --> tools (<!-- tools:higgsfield -->forty-three<!-- /tools --> with the optional Higgsfield tier).
+<!-- tools:base -->forty-three<!-- /tools --> tools (<!-- tools:higgsfield -->forty-four<!-- /tools --> with the optional Higgsfield tier).
 
 ### Why not just record the screen?
 
@@ -64,8 +64,20 @@ then directed.
   use, languages, setup, speed and voice cloning.
 - **Pacing that knows the language.** Hindi, Spanish and German get word budgets measured from real audio,
   instead of English's 2.3-2.9 words a second.
+- **A real product only, when you say so.** `generate_script` with `realOnly` turns every beat the arc
+  would construct into a capture of the real app, so nothing on screen is mocked.
 - **Directed, not recorded.** Push-ins, depth, a cursor that arcs and settles, transitions that
   hide the cut, and depth of field that is off by default so it never smears the text you are showing.
+  Spotlight, Marquee and AnimatedBeams sit beside the older primitives, and fifteen scene templates
+  (code diff, before and after, changelog list among them) give a first render a structure that is
+  already right. [The primitive gallery](https://openvidstudio.vercel.app/primitives) shows each one rendered.
+- **Every beat captured in one call.** `capture_beats` reads the beats file and captures each screenshot
+  and recording at the video's own aspect ratio. Scenario files describe a click path once, and one
+  `capture_screenshot` call can shoot several viewports.
+- **Checked on the rendered frames.** `validate_scenes` with `render: true` measures cropped text, text
+  below the minimum size, contrast, reading time and frames that never change, on screen recordings
+  too. Every template is measured at the start, middle and end of its camera move, in 16:9 and 9:16,
+  in CI.
 - **Music that does not tick.** `compose_score` writes an original score for the video's arc, with
   an exact beat grid and no drums by default (evenly repeated hits sound like a ticking clock
   under a voiceover), and `finalize_video` warns if a track still ticks. `find_music_bed` searches
@@ -119,7 +131,7 @@ Config file locations on each OS, the manual block and how to check it worked: [
 On native Windows some clients need the command wrapped: `"command": "cmd"` with
 `"args": ["/c", "npx", "-y", "@openvidstudio/mcp-server"]`.
 
-<!-- tools:Base -->Forty-two<!-- /tools --> tools should appear. If they do not, run `preflight`; it checks your machine and
+<!-- tools:Base -->Forty-three<!-- /tools --> tools should appear. If they do not, run `preflight`; it checks your machine and
 names the fix for your platform.
 
 To run from source instead (to contribute, or to try what has not been released), clone the repo and
@@ -155,22 +167,22 @@ and hands you the mp4.
 | Node.js | 20 | Runs the server | yes |
 | pnpm | 9 | Building from a clone | yes |
 | ffmpeg | 4.0 | Sound effects, audio checks, pulling frames back out of a render | yes |
-| Playwright | 1.48 | Resolvable inside the project the video is built in | yes |
+| Playwright | 1.48 | Installed inside the project the video is built in (`preflight` names the install it found) | yes |
+| The project's own dependencies | its `package.json` | Remotion and React for every render; `init_project` lists the install command and `preflight`'s `project-deps` check confirms it | yes |
 | Chromium | whatever `playwright install` pulls | The browser capture actually drives | yes |
 | Your app | running, reachable | Capture points at a real URL | yes |
 | edge-tts | any current, Python 3.8+ | Narration | no |
 | OmniVoice | Python 3.10+, about 3 GB model download on first use | Optional local narration (`engine: "omnivoice"`) | no |
 | numpy, scipy, soundfile, pyloudnorm, matplotlib | any current, Python 3.8+ | `compose_score`, the original-score tool | no |
 
-`preflight` checks every row. The OmniVoice row runs when you pass `engine: "omnivoice"`; a config set to
-`omnivoice` also triggers the check, with a warning, because `generate_narration` does not read the config.
+`preflight` checks every row. The OmniVoice row runs when you pass `engine: "omnivoice"` or the config sets
+`narration.engine` to `omnivoice`.
 Only the Node version is enforced numerically; the rest are presence checks.
 
 The default narration engine, `edge-tts`, sends the narration text to Microsoft's speech service. The
-`omnivoice` engine keeps the text on your machine, but only when `generate_narration` is called with
-`engine: "omnivoice"`. It does not read `narration.engine` or `narration.voice` from
-`openvidstudio.config.json` (`init_project` writes both there), so editing the config does not switch the
-engine. See [the comparison in NARRATION.md](packages/docs/NARRATION.md#edge-tts-and-omnivoice-compared).
+`omnivoice` engine keeps the text on your machine. Set `narration.engine` to `omnivoice` in
+`openvidstudio.config.json`, or call `generate_narration` with `engine: "omnivoice"` (the input wins when
+both are given). See [the comparison in NARRATION.md](packages/docs/NARRATION.md#edge-tts-and-omnivoice-compared).
 OmniVoice can also clone a voice from a reference clip (`refAudio`, an absolute path to a local file; a URL
 is refused). **Only clone a voice you have the right to use**: your own, or one whose owner has agreed. See
 [NARRATION.md](packages/docs/NARRATION.md#omnivoice-local) for the consent note.
@@ -245,7 +257,7 @@ process is the `openvidstudio-director` skill, and the craft is written down in
 | --- | --- | --- |
 | **Project setup** | Scaffolds the project, checks the machine, plans the production | `init_project` · `preflight` · `plan_production` |
 | **Beats** | Plans, validates and commits the script-and-shot skeleton every render is built from | `generate_script` · `plan_beats` · `validate_beats` · `write_beats_file` |
-| **Capture** | Browser, desktop, mobile and terminal capture of the real running app, zoom-compensated; a page can be split into depth layers | `capture_screenshot` · `capture_screen_recording` · `capture_desktop` · `capture_mobile` · `capture_terminal` |
+| **Capture** | Browser, desktop, mobile and terminal capture of the real running app, zoom-compensated; a page can be split into depth layers | `capture_screenshot` · `capture_screen_recording` · `capture_beats` · `capture_desktop` · `capture_mobile` · `capture_terminal` |
 | **Shot planning** | Ranks what the video should show from the repo's own emphasis | `plan_shots` |
 | **Brief and design** | The creative brief written before any beat, and the design system as code | `write_brief` |
 | **Scenes** | Hand-built scenes from core's primitives, or ten templates for literal briefs | `scaffold_scene` · `stitch_composition` |
@@ -315,7 +327,7 @@ openvidstudio/
 ├── packages/
 │   ├── capture/        # browser, desktop, mobile and terminal capture, no Remotion needed
 │   ├── core/           # Remotion building blocks: camera, scenes, transitions, sound
-│   ├── mcp-server/     # @openvidstudio/mcp-server: the <!-- tools:base:digits -->42<!-- /tools -->-<!-- tools:higgsfield:digits -->43<!-- /tools --> MCP tools an agent calls
+│   ├── mcp-server/     # @openvidstudio/mcp-server: the <!-- tools:base:digits -->43<!-- /tools -->-<!-- tools:higgsfield:digits -->44<!-- /tools --> MCP tools an agent calls
 │   └── docs/           # PLANNING · OVERVIEW · PIPELINE · STYLE · CREATIVE · CAPTURE · SCRIPT · API · NARRATION · TOOLS
 ├── templates/
 │   └── default/        # the project init_project creates

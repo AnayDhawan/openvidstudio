@@ -11,6 +11,7 @@ import { registerJobStatus } from "./jobStatus";
 import { registerQcExtractFrames } from "./qcExtractFrames";
 import { registerCaptureScreenshot } from "./captureScreenshot";
 import { registerCaptureScreenRecording } from "./captureScreenRecording";
+import { registerCaptureBeats } from "./captureBeats";
 import { registerImportHiggsfieldClip } from "./importHiggsfieldClip";
 import { registerGenerateNarration } from "./generateNarration";
 import { registerPreflight } from "./preflight";
@@ -64,6 +65,7 @@ export function registerTools(server: McpServer, config?: OpenvidstudioConfig): 
   registerQcExtractFrames(server);
   registerCaptureScreenshot(server);
   registerCaptureScreenRecording(server);
+  registerCaptureBeats(server);
   registerGenerateNarration(server);
   registerPreflight(server);
   registerPlanProduction(server);

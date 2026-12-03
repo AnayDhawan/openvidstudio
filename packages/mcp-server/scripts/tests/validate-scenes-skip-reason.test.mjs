@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // validate_scenes render mode and render_stills (#183): a beat that plays a recording through
-// OffthreadVideo cannot be mounted by the render checks, and the skip used to say only
+// OffthreadVideo could not be mounted by the render checks before the frame proxy (#237), and a
+// beat that still cannot mount (missing or undecodable clip) used to say only
 // "Timed out after 12000ms waiting for window.remotion_renderReady", which names no cause a
 // first-time user could act on. The reason now says what the beat is and what to do instead.
 
@@ -24,6 +25,7 @@ console.log("\n== the skip reason names the recording ==");
   check("a render timeout on an OffthreadVideo scene keeps the original reason", reason.startsWith(timeout));
   check("...and says the beat plays a recording through OffthreadVideo", /recording/.test(reason) && /OffthreadVideo/.test(reason));
   check("...and says what to do instead", /render_video/.test(reason) && /draft/.test(reason));
+  check("...and no longer claims the checks cannot mount a clip (#237)", !/cannot mount/.test(reason) && /frame proxy/.test(reason));
   check("...and says the beat was not measured", /not measured|did not run/i.test(reason));
   check("the added text has no em or en dash", ![0x2013, 0x2014].some((cp) => reason.includes(String.fromCodePoint(cp))));
 }
@@ -64,10 +66,11 @@ export const Plain = () => <Video src={staticFile("video/plain.mp4")} />;`;
   check("clipRelPathFor falls back to public/video/<beatId>.mp4", clipRelPathFor("<OffthreadVideo src={someVar} />", "demo-live-map") === "public/video/demo-live-map.mp4");
 }
 
-console.log("\n== PIPELINE.md says recording beats are skipped by the render checks ==");
+console.log("\n== PIPELINE.md says recording beats are measured, and when they are skipped (#237) ==");
 {
   const doc = fs.readFileSync(path.join(monorepoRoot, "packages", "docs", "PIPELINE.md"), "utf8").replace(/\s+/g, " ");
-  check("the review loop section names the recording case", /recording[^.]*render-skipped|render-skipped[^.]*recording/i.test(doc));
+  check("the review loop section says a clip beat is measured through the frame proxy", /measured like any other: the checks serve its frames through a local ffmpeg frame proxy/.test(doc));
+  check("...and is skipped only for a missing or undecodable clip", /render-skipped` finding only when the clip file is missing/.test(doc));
   check("the review loop section says a video clip, a screen recording or an imported clip, like the code", /video clip \(a screen recording or an imported clip\)/.test(doc));
 }
 

@@ -154,6 +154,7 @@ export const TerminalReplay: React.FC<{
           ))}
         </div>
         <div
+          data-ovs-chrome=""
           style={{
             flex: 1,
             textAlign: "center",

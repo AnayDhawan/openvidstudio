@@ -86,12 +86,10 @@ console.log("\n== preflight: engine omnivoice finds omnivoice-infer on PATH ==")
   check("the narration check looks for omnivoice-infer, not a binary called omnivoice, and passes", narration?.ok === true && /omnivoice/.test(narration?.detail ?? ""));
   check("the narration check passes with no edge-tts fix text", narration?.fix === undefined);
   check("config narration.engine omnivoice adds the check with no engine input", byName(s.config, "omnivoice")?.ok === true);
-  // generate_narration never reads narration.engine, so a green check from the config alone would let the text
-  // go to Microsoft's service while the user believes it stays local.
+  // #234: generate_narration now reads narration.engine itself, so a check that came from the config is the
+  // engine that will run, and carries no "does not read the config" warning any more.
   const fromConfig = byName(s.config, "omnivoice")?.detail ?? "";
-  check("an engine that came from the config says generate_narration does not read it", /generate_narration does not read/.test(fromConfig) && fromConfig.includes('engine: "omnivoice"'));
-  check("and says what happens otherwise", /edge-tts/.test(fromConfig) && /Microsoft/.test(fromConfig));
-  check("no such warning when the engine was passed as input", !/does not read/.test(omni?.detail ?? ""));
+  check("an engine that came from the config gives the same detail as the input", fromConfig === (omni?.detail ?? "") && !/does not read/.test(fromConfig));
   check("the engine input overrides the config engine (edge-tts input, omnivoice config: no omnivoice check)", byName(s["input-over-config"], "omnivoice") === undefined);
   check("and the narration check then follows the input engine", /edge-tts/.test(byName(s["input-over-config"], "narration")?.detail ?? ""));
   check("no omnivoice check for the default engine, even with omnivoice-infer installed", byName(s.default, "omnivoice") === undefined);

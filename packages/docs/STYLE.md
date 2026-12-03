@@ -74,7 +74,10 @@ with a reason.
   would have wrongly forbidden a legitimate capture method. The restated
   rule: real product UI/text, whether DOM-rendered, screenshotted, or
   screen-recorded, is always allowed on screen, because it's ground truth
-  by provenance. Screenshots may only appear inside `BrowserFrame`;
+  by provenance. Screenshots appear inside `BrowserFrame` by default, or
+  full-bleed (`scaffold_scene` with `frame: "none"`: the capture covers the
+  stage, top aligned, under the same camera keyframes) for a video of a real
+  site that should fill the frame;
   recordings composite as an `OffthreadVideo` inside a `Layer`, the same
   camera-keyframe pattern. Both are captured per `CAPTURE.md`'s protocol
   (a plain "set DPR to 2x" isn't enough on its own; the Playwright profile

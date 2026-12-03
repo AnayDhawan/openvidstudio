@@ -50,7 +50,7 @@ export const SplitDemo: React.FC = () => {
                 boxShadow: panelShadow(true),
                 padding: 30,
                 fontFamily: uiStack(),
-                fontSize: 24,
+                fontSize: 26,
                 color: color.textSecondary,
               }}
             >

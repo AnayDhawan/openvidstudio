@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { resolveProjectRoot, sanitizeSegment } from "../util";
 import { PY_DIR } from "../paths";
+import { explicitNarrationConfig } from "../config";
 import { checkEdgeLanguage, parseEdgeVoiceListing, type EdgeVoiceListing } from "../edgeVoices";
 import { runTool } from "./mcp";
 
@@ -126,6 +127,8 @@ export interface LanguageReport {
 
 export interface GenerateNarrationResult {
   engine: NarrationEngine | (string & {});
+  /** Where the engine came from: the engine input, narration.engine in the config, or the edge-tts default. */
+  engineSource: "input" | "config" | "default";
   /** The base language's voice. Per-language voices are on each language report. */
   voice: string;
   /** The base language's clips, unchanged in meaning from before languages existed. */
@@ -569,11 +572,34 @@ function assertEdgeLanguages(languages: string[]): void {
   }
 }
 
+/** An edge-tts voice name, such as en-US-AndrewNeural. */
+const EDGE_VOICE = /^[a-z]{2,3}(-[A-Za-z]{2,4})+-[A-Za-z]+Neural$/;
+
+/**
+ * The config's voice, when it belongs to the engine in use (#234). It applies only when the engine is
+ * the config's own (or the config names no engine and the engine is the edge-tts default), and an
+ * edge-tts voice name is never handed to another engine: init_project writes en-US-AndrewNeural, and a
+ * user who switches only narration.engine to omnivoice would otherwise pass it as the OmniVoice model.
+ */
+export function configVoiceFor(engine: string, configured: { engine?: string; voice?: string }): string | undefined {
+  if (!configured.voice) return undefined;
+  if ((configured.engine ?? "edge-tts") !== engine) return undefined;
+  if (engine !== "edge-tts" && EDGE_VOICE.test(configured.voice)) return undefined;
+  return configured.voice;
+}
+
 export function runGenerateNarration(input: GenerateNarrationInput): GenerateNarrationResult {
   const videoName = sanitizeSegment(input.videoName, "videoName");
   const projectRoot = resolveProjectRoot(input.projectRoot);
-  const engine = input.engine ?? "edge-tts";
+  // An explicit input wins, then narration.engine and narration.voice from the project config, then
+  // the edge-tts default (#234). Before this, a config set to omnivoice was ignored and the text went
+  // to Microsoft unless the caller also passed engine: "omnivoice".
+  const configured = explicitNarrationConfig(projectRoot);
+  const engine = input.engine ?? configured.engine ?? "edge-tts";
+  const engineSource: GenerateNarrationResult["engineSource"] =
+    input.engine !== undefined ? "input" : configured.engine !== undefined ? "config" : "default";
   const backend = getTtsBackend(engine);
+  const configVoice = configVoiceFor(engine, configured);
   // Before anything is created or run: a bad clip path should cost nothing.
   if (engine === "omnivoice" && input.refAudio !== undefined) assertRefAudio(input.refAudio);
   const pad = input.padSeconds ?? 0.45;
@@ -629,7 +655,7 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
     const outDir = path.join(projectRoot, outDirRel);
     fs.mkdirSync(outDir, { recursive: true });
 
-    const voice = input.voices?.[language] ?? input.voice ?? backend.defaultVoice;
+    const voice = input.voices?.[language] ?? input.voice ?? configVoice ?? backend.defaultVoice;
     const written: NarrationClip[] = [];
     const skipped: string[] = [];
     const missing: string[] = [];
@@ -729,6 +755,7 @@ export function runGenerateNarration(input: GenerateNarrationInput): GenerateNar
   const base = reports.find((r) => r.language === baseLanguage)!;
   return {
     engine,
+    engineSource,
     voice: base.voice,
     written: base.written,
     skipped: base.skipped,
@@ -757,7 +784,13 @@ export function registerGenerateNarration(server: McpServer): void {
       inputSchema: {
         projectRoot: z.string().optional(),
         videoName: z.string().min(1),
-        engine: z.enum(["edge-tts", "say", "espeak", "omnivoice"]).optional(),
+        engine: z
+          .enum(["edge-tts", "say", "espeak", "omnivoice"])
+          .optional()
+          .describe(
+            "Left out, narration.engine from openvidstudio.config.json is used, then edge-tts (which sends the text to Microsoft). " +
+              "narration.voice from the config applies when the engine is the config's own.",
+          ),
         voice: z.string().optional(),
         padSeconds: z.number().positive().optional(),
         overwrite: z.boolean().optional(),

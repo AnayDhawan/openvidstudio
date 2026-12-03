@@ -683,15 +683,6 @@ function sampleFrames(beat: RenderBeat): number[] {
   return [...new Set(frames)];
 }
 
-/**
- * The reason a beat was skipped, with the cause added when it is known. A scene that plays a
- * video clip through OffthreadVideo (a screen recording or an imported clip) cannot be mounted
- * here (openSeekablePage has no video proxy), and the bare timeout names nothing a user can act
- * on. When the clip file is missing the render also never becomes ready (a missing capture holds
- * it open), so that is named first and OffthreadVideo is not blamed. Only OffthreadVideo is
- * matched: nothing in the bridge's source says a plain <Video> fails the same way. Any other
- * reason, or a scene without OffthreadVideo, is returned as is.
- */
 /** The installed @remotion/renderer version, for error messages. */
 export function installedRemotionVersion(): string {
   try {
@@ -709,6 +700,9 @@ export function installedRemotionVersion(): string {
  */
 export function fatalRenderError(err: unknown, remotionVersion: string = installedRemotionVersion()): Error | null {
   if (!(err instanceof RemotionBridgeProtocolError)) return null;
+  // waitForRenderReady raises its timeout as a protocol error too, but a beat that never finishes
+  // rendering (a missing clip holds it open) is that beat's problem, not a bridge mismatch: a skip.
+  if (/waiting for window\.remotion_renderReady/.test(err.message)) return null;
   const detail = err.message.split(" Original:")[0];
   return new Error(
     `validate_scenes cannot measure renders with @remotion/renderer ${remotionVersion}: the inspection bridge ` +
@@ -718,6 +712,14 @@ export function fatalRenderError(err: unknown, remotionVersion: string = install
   );
 }
 
+/**
+ * The reason a beat was skipped, with the cause added when it is known. A scene that plays a
+ * video clip through OffthreadVideo (a screen recording or an imported clip) is served by the
+ * frame proxy (#237), so it mounts unless the clip is missing (a missing capture holds the render
+ * open, so that is named first) or the proxy cannot serve it in time. Only OffthreadVideo is
+ * matched: nothing in the bridge's source says a plain <Video> fails the same way. Any other
+ * reason, or a scene without OffthreadVideo, is returned as is.
+ */
 export function explainSkippedBeat(reason: string, sceneSource: string | null, clip?: { relPath: string; exists: boolean }): string {
   if (sceneSource === null || !reason.includes("remotion_renderReady")) return reason;
   if (!/\bOffthreadVideo\b/.test(sceneSource)) return reason;

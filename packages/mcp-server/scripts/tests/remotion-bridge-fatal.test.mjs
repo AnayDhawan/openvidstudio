@@ -31,6 +31,11 @@ console.log("\n== other failures stay skips ==");
 {
   check("a render timeout is not fatal", fatalRenderError(new Error("Timed out after 12000ms waiting for window.remotion_renderReady.")) === null);
   check("a thrown string is not fatal", fatalRenderError("boom") === null);
+  // waitForRenderReady throws its timeout as a RemotionBridgeProtocolError, so the class alone
+  // cannot decide: a beat that never finishes rendering (a missing clip) must stay a skip.
+  const readyTimeout = new RemotionBridgeProtocolError("Timed out after 12000ms waiting for window.remotion_renderReady. Original: x");
+  check("a render-ready timeout raised as a protocol error is not fatal", fatalRenderError(readyTimeout, "4.0.999") === null);
+  check("a missing remotion_setFrame is still fatal", fatalRenderError(new RemotionBridgeProtocolError("Bundle at x did not expose window.remotion_setFrame after remotion_setBundleMode."), "4.0.999") instanceof Error);
 }
 
 console.log("\n== the render loop throws instead of recording render-skipped ==");

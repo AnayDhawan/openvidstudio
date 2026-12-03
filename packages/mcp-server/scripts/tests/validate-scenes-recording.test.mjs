@@ -61,6 +61,23 @@ if (ffmpeg.status !== 0) {
   check("validate_scenes render mode measured the recording beat", v.render?.beatsMeasured === 1);
   check("...and skipped nothing", v.render?.beatsSkipped.length === 0 && !skippedFinding);
   check("...with no error finding", v.findings.filter((f) => f.severity === "error").length === 0);
+
+  // A missing clip holds the render open until the timeout. That must stay a render-skipped
+  // finding naming the file, not end the whole call as a bridge mismatch (#235 made protocol
+  // errors fatal, and the render-ready timeout is raised as one).
+  fs.rmSync(clip);
+  let thrown = null;
+  let gone = null;
+  try {
+    gone = await runValidateScenesFull({ projectRoot: root, videoName: "demo", render: true, beatIds: ["rec"] });
+  } catch (err) {
+    thrown = err;
+  }
+  if (thrown) console.log(`    threw: ${String(thrown.message).slice(0, 200)}`);
+  const goneSkip = gone?.findings.find((f) => f.check === "render-skipped");
+  check("with the clip deleted, validate_scenes does not throw", thrown === null);
+  check("...it reports the beat as render-skipped", Boolean(goneSkip) && gone.render?.beatsMeasured === 0);
+  check("...naming the missing file", /public\/video\/rec\.mp4/.test(goneSkip?.message ?? "") && /missing/.test(goneSkip?.message ?? ""));
 }
 
 finish();

@@ -691,6 +691,32 @@ function sampleFrames(beat: RenderBeat): number[] {
  * matched: nothing in the bridge's source says a plain <Video> fails the same way. Any other
  * reason, or a scene without OffthreadVideo, is returned as is.
  */
+/** The installed @remotion/renderer version, for error messages. */
+export function installedRemotionVersion(): string {
+  try {
+    return (require("@remotion/renderer/package.json") as { version?: string }).version ?? "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * The error a beat failure should end the whole call with, or null when the beat is only
+ * skipped. Only a Remotion bridge protocol mismatch is fatal: its message already names the
+ * siteVersion the bundle reports and the one the bridge expects, and this adds the installed
+ * Remotion version and what to do.
+ */
+export function fatalRenderError(err: unknown, remotionVersion: string = installedRemotionVersion()): Error | null {
+  if (!(err instanceof RemotionBridgeProtocolError)) return null;
+  const detail = err.message.split(" Original:")[0];
+  return new Error(
+    `validate_scenes cannot measure renders with @remotion/renderer ${remotionVersion}: the inspection bridge ` +
+      `does not match this Remotion version. ${detail} No beat was measured, so this is an error rather than ` +
+      "a render-skipped warning. Pin @remotion/* back to the version the bridge supports, or update the bridge in " +
+      "remotionBridge.ts after checking the new protocol.",
+  );
+}
+
 export function explainSkippedBeat(reason: string, sceneSource: string | null, clip?: { relPath: string; exists: boolean }): string {
   if (sceneSource === null || !reason.includes("remotion_renderReady")) return reason;
   if (!/\bOffthreadVideo\b/.test(sceneSource)) return reason;
@@ -800,6 +826,11 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
         );
         measured++;
       } catch (err) {
+        // A bridge protocol mismatch means no beat of this or any other video can be measured
+        // with the installed Remotion (#235). It fails the call instead of becoming one more
+        // "render-skipped" warning, which is how the 4.0.543 bump once went unnoticed.
+        const fatal = fatalRenderError(err);
+        if (fatal) throw fatal;
         // A beat that cannot mount (a recording through OffthreadVideo is the known case, see
         // openSeekablePage) is reported as skipped. It is never treated as "no findings".
         const raw = err instanceof Error ? err.message : String(err);

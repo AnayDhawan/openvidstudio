@@ -7,6 +7,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`validate_scenes` fails on a Remotion bridge protocol mismatch instead of warning (#235).** With `render: true`, a bundle whose `siteVersion` is not the one the inspection bridge was written for used to turn every beat into a `render-skipped` warning, so a Remotion bump that broke all render checks read like a pass. The call now ends with an error naming the installed `@remotion/renderer` version, the `siteVersion` the bundle reports and the one the bridge expects. Other skip reasons stay warnings.
+
 ### Changed
 
 - **The Claude plugin now pins server 2.1.0 and is version 1.3.0.** 2.1.0 is on npm, so a new plugin install runs a server with `generate_script`, the `before-after`, `changelog-list` and `code-diff` scene templates, and the narration and caption fixes.

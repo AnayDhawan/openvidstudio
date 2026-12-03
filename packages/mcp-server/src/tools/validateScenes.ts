@@ -523,8 +523,9 @@ export function registerValidateScenes(server: McpServer): void {
         "needs longer to read than the beat lasts (3.5 words/sec plus 0.8s, the same budget validate_beats " +
         "applies), beats whose frames never change, em dashes in on-screen copy, text colour against the " +
         "pixels rendered behind it (WCAG 4.5:1, 3:1 for large text), text outside the title-safe area, and " +
-        "scene text that overlaps the chapter HUD. Needs stitch_composition to have run. A beat that cannot be mounted (a screen " +
-        "recording played through OffthreadVideo) is reported as render-skipped, never as clean. Pass intent: true " +
+        "scene text that overlaps the chapter HUD. Needs stitch_composition to have run. A beat that cannot be mounted (a clip file that " +
+        "is missing or that ffmpeg cannot decode) is reported as render-skipped, never as clean; a beat that plays a recording through " +
+        "OffthreadVideo is measured like any other. Pass intent: true " +
         "to also open each browser-captured beat's page again and check it still is what the beat says: the " +
         "capture was taken of the url the beat names, every selector in the beat's click path exists when its " +
         "step runs, and every selector in the beat's visual.shows is visible at the end. A beat whose page " +

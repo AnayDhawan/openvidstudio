@@ -11,6 +11,7 @@ import {
   resolveComposition,
   seekToFrame,
   serveBundleDirectory,
+  startFrameProxy,
 } from "../remotionBridge";
 import sharp from "sharp";
 import { compareFrames } from "../frameDiff";
@@ -727,8 +728,9 @@ export function explainSkippedBeat(reason: string, sceneSource: string | null, c
     );
   }
   return (
-    `${reason} This beat plays a video clip (a screen recording or an imported clip) through OffthreadVideo, which the render checks cannot mount, so it was not measured ` +
-    `(text size, framing and dead frames did not run). Check it in a draft render_video (draft: true) and pull its frames with qc_extract_frames.`
+    `${reason} This beat plays a video clip (a screen recording or an imported clip) through OffthreadVideo, and the clip file is there, but the ` +
+    `frame proxy could not serve its frames in time (often a codec ffmpeg cannot decode), so it was not measured ` +
+    `(text size, framing and dead frames did not run). Check the file plays with ffmpeg, or review the beat in a draft render_video (draft: true) and pull its frames with qc_extract_frames.`
   );
 }
 
@@ -755,6 +757,8 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
   const bundleMs = input.bundleDir ? 0 : Date.now() - bundleStarted;
 
   const server = await serveBundleDirectory(bundleDir);
+  // Answers OffthreadVideo's frame requests, so a beat that plays a recording is measured (#237).
+  const frameProxy = await startFrameProxy(bundleDir);
   const remotionBrowser = await openRenderBrowser();
   let browser: Browser | null = null;
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ovs-validate-scenes-"));
@@ -778,7 +782,7 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
         deviceScaleFactor: 1,
       });
       try {
-        await openSeekablePage({ page: opened, bundleUrl: server.url, composition, timeoutMs: BEAT_TIMEOUT_MS, initialFrame });
+        await openSeekablePage({ page: opened, bundleUrl: server.url, composition, timeoutMs: BEAT_TIMEOUT_MS, initialFrame, proxyPort: frameProxy.port });
       } catch (err) {
         await opened.close().catch(() => undefined);
         throw err;
@@ -831,8 +835,8 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
         // "render-skipped" warning, which is how the 4.0.543 bump once went unnoticed.
         const fatal = fatalRenderError(err);
         if (fatal) throw fatal;
-        // A beat that cannot mount (a recording through OffthreadVideo is the known case, see
-        // openSeekablePage) is reported as skipped. It is never treated as "no findings".
+        // A beat that cannot mount (a missing capture, or a clip the frame proxy cannot decode)
+        // is reported as skipped. It is never treated as "no findings".
         const raw = err instanceof Error ? err.message : String(err);
         const sceneSource = readSceneSource(input.projectRoot, input.videoName, beat.id);
         const clipRel = sceneSource === null ? null : clipRelPathFor(sceneSource, beat.id);
@@ -864,6 +868,7 @@ export async function runRenderChecks(input: RenderCheckInput): Promise<RenderCh
     await browser?.close().catch(() => undefined);
     await remotionBrowser.close({ silent: true });
     await server.close();
+    await frameProxy.close();
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 

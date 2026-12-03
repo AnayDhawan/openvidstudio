@@ -261,9 +261,9 @@ draft render:
   size, reading time, contrast, em dashes, safe area, HUD overlap, dead frames, brand palette),
   so an agent without image input reviews from the numbers. A beat that cannot be mounted is
   reported as skipped, never as clean. A beat that plays a video clip (a screen recording or an imported clip) through `OffthreadVideo` is
-  always one of them: it gets a `render-skipped` finding, so a `validate_scenes` run with any
-  such beat is not a clean pass. Review that beat in a draft `render_video` and
-  `qc_extract_frames`, or capture it as a screenshot beat if the checks matter more than the motion.
+  measured like any other: the checks serve its frames through a local ffmpeg frame proxy. It gets a
+  `render-skipped` finding only when the clip file is missing (the finding names the expected path)
+  or ffmpeg cannot decode it; then review it in a draft `render_video` and `qc_extract_frames`.
 
 Then `validate_scenes` with `render: true` is the gate before stitching and rendering.
 

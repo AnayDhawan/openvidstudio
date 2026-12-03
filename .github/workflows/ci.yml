@@ -113,7 +113,7 @@ jobs:
       - if: steps.bump.outputs.bumped == 'true'
         run: pnpm --filter @openvidstudio/capture exec playwright install --with-deps chromium
       - if: steps.bump.outputs.bumped == 'true'
-        run: node packages/mcp-server/scripts/manual-test.mjs validate-scenes render-stills
+        run: node packages/mcp-server/scripts/manual-test.mjs validate-scenes render-stills validate-scenes-recording
   # The recording engine (Playwright video, the webm to mp4 transcode, ffprobe) differs most between
   # operating systems and is the path the render jobs never touch. This records a local fixture page
   # on each OS and checks the resolution, the duration and that the frames are not blank.

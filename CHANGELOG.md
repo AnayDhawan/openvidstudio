@@ -16,6 +16,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`validate_scenes` and `render_stills` measure a beat that plays a video clip (#237).** A screen recording or an imported clip plays through `OffthreadVideo`, which asks a frame server for each frame; the inspection page had none, so the scene never finished mounting and every such beat came back `render-skipped`. The render checks now start a local frame proxy that answers those requests with ffmpeg, so the beat gets text size, framing, contrast and dead-frame checks like any other. A beat is still skipped, with the reason, when its clip file is missing or ffmpeg cannot decode it. PIPELINE.md says so.
 - **`validate_scenes` fails on a Remotion bridge protocol mismatch instead of warning (#235).** With `render: true`, a bundle whose `siteVersion` is not the one the inspection bridge was written for used to turn every beat into a `render-skipped` warning, so a Remotion bump that broke all render checks read like a pass. The call now ends with an error naming the installed `@remotion/renderer` version, the `siteVersion` the bundle reports and the one the bridge expects. Other skip reasons stay warnings.
 
 ### Changed

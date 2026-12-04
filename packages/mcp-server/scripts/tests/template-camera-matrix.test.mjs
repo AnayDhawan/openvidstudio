@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 // template-camera-matrix (#207): every scene template, rendered at the start, the middle and the
 // end of its camera move, in a 16:9 and a 9:16 project. At each of those frames the render checks
 // measure the real DOM: no text may be cut off at the frame edge (crop) and none may render below

@@ -239,6 +239,7 @@ export const EXAMPLES = [
   {
     id: "motion-blur",
     shows: ["MotionBlur"],
+    posterAt: 0.25,
     scene: raw((cn) => `import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { MotionBlur, color } from "@openvidstudio/core";
@@ -296,6 +297,7 @@ export const ${cn}: React.FC = () => (
   {
     id: "cursor-actor",
     shows: ["CursorActor"],
+    posterAt: 1.6,
     scene: cine(["CursorActor", "Glass", "Words"], at(1180, 560, '<Glass><div style={{ padding: "18px 40px" }}><Words text="Publish" at={0} size={52} /></div></Glass>') + '\n    <CursorActor sfx={false} path={[{ frame: 0, x: 420, y: 320 }, { frame: 44, x: 1330, y: 610 }]} clicks={[50]} />'),
   },
   {
@@ -343,10 +345,10 @@ export const ${cn}: React.FC = () => (
     shows: ["PixelLogo"],
     scene: cine(["PixelLogo"], at(760, 330, '<PixelLogo shapes={[{ x: 0, y: 0, width: 10, height: 10, color: color.accent }, { x: 14, y: 0, width: 10, height: 10, color: color.accentAlt }, { x: 0, y: 14, width: 10, height: 10, color: color.success }, { x: 14, y: 14, width: 10, height: 10, color: color.warn }]} at={0} scale={14} />')),
   },
-  { id: "pixel-wipe", shows: ["PixelWipe"], scene: cine(["Words", "PixelWipe"], at(160, 430, '<Words text="One move across the cut" at={0} size={88} />') + '\n    <PixelWipe mode="in" at={0} dur={60} cell={80} />') },
+  { id: "pixel-wipe", shows: ["PixelWipe"], posterAt: 1.0, scene: cine(["Words", "PixelWipe"], at(160, 430, '<Words text="One move across the cut" at={0} size={88} />') + '\n    <PixelWipe mode="in" at={0} dur={60} cell={80} />') },
   { id: "atmosphere", shows: ["Atmosphere"], scene: cine(["Atmosphere", "Words"], "    <Atmosphere />\n" + at(160, 460, '<Words text="Atmosphere" at={0} size={110} />')) },
   { id: "dot-grid", shows: ["DotGrid"], scene: cine(["DotGrid", "Glass", "Words"], "    <DotGrid opacity={0.14} />\n" + at(560, 380, '<Glass><div style={{ width: 760 }}><Words text="DotGrid texture" at={0} size={72} /></div></Glass>')) },
-  { id: "flash", shows: ["Flash"], scene: cine(["Flash", "Words"], at(160, 460, '<Words text="A hit lands" at={0} size={110} />') + "\n    <Flash at={30} dur={20} strength={0.7} />") },
+  { id: "flash", shows: ["Flash"], posterAt: 1.0, scene: cine(["Flash", "Words"], at(160, 460, '<Words text="A hit lands" at={0} size={110} />') + "\n    <Flash at={30} dur={20} strength={0.7} />") },
   { id: "letterbox", shows: ["Letterbox"], scene: cine(["Letterbox", "Words"], at(160, 440, '<Words text="Letterbox" at={0} size={110} />') + "\n    <Letterbox />") },
   { id: "black", shows: ["Black"], scene: cine(["Black", "Words"], at(160, 460, '<Words text="Under the black" at={0} size={110} />') + "\n    <Black from={50} to={70} />") },
   {
@@ -599,9 +601,11 @@ async function render() {
       out,
     ], { encoding: "utf8" });
     if (cut.status !== 0) throw new Error(`ffmpeg could not cut ${b.id}: ${cut.stderr}`);
-    // The poster is a frame 60% in, where every example has finished arriving.
+    // The poster is a frame 60% in, where most examples have finished arriving, unless the
+    // example names the moment that shows it best (posterAt, in seconds).
     const poster = path.join(clipDir, `${b.id}.jpg`);
-    const still = spawnSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-ss", ((b.duration * 0.6) / 30).toFixed(3), "-i", out, "-frames:v", "1", "-q:v", "4", poster], { encoding: "utf8" });
+    const at = EXAMPLES.find((e) => e.id === b.id)?.posterAt ?? (b.duration * 0.6) / 30;
+    const still = spawnSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-ss", at.toFixed(3), "-i", out, "-frames:v", "1", "-q:v", "4", poster], { encoding: "utf8" });
     if (still.status !== 0) throw new Error(`ffmpeg could not write the poster for ${b.id}: ${still.stderr}`);
     console.log(`wrote img/primitives/${b.id}.mp4  (${fs.statSync(out).size} bytes) and its poster`);
   }

@@ -29,9 +29,12 @@ export function transitionEnvelope(frame: number, length: number): number {
   return 1 - Math.min(1, Math.abs(frame - half) / reach);
 }
 
-/** "#rgb" or "#rrggbb" to [r, g, b], or null when the token is not plain hex. */
+/**
+ * "#rgb" or "#rrggbb" to [r, g, b], or null when the token is not plain hex. Anchored at both ends: without the `$`, the
+ * three-digit branch matched the first three digits of a six-digit token, so #F59E0B read as #F59 (#FF5599, pink).
+ */
 function parseHex(hex: string): [number, number, number] | null {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})/i.exec(hex.trim());
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return null;
   const h = m[1]!.length === 3 ? m[1]!.split("").map((c) => c + c).join("") : m[1]!;
   return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16)) as [number, number, number];

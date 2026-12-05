@@ -57,6 +57,9 @@ export function sanitizeRelativeOutPath(root: string, relPath: string, label: st
   if (resolved !== rootResolved && !resolved.startsWith(rootResolved + path.sep)) {
     throw new Error(`${label} "${relPath}" must resolve inside the project root.`);
   }
+  // An absolute path inside the root comes back relative to it. Callers join the result onto the root and run ffmpeg
+  // with the root as cwd, so an absolute path handed through unchanged became <root>/<root>/... (#260).
+  if (path.isAbsolute(relPath)) return path.relative(rootResolved, resolved) || ".";
   return relPath;
 }
 

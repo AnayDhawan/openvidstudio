@@ -631,8 +631,8 @@ export async function runExportRendition(input: ExportRenditionInput): Promise<E
   const projectRoot = resolveProjectRoot(input.projectRoot);
   const { fps, beats } = readBeats(projectRoot, videoName);
 
-  const inPathRel = input.inPath ?? path.join("output", `${videoName}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, inPathRel, "inPath");
+  let inPathRel = input.inPath ?? path.join("output", `${videoName}.mp4`);
+  inPathRel = sanitizeRelativeOutPath(projectRoot, inPathRel, "inPath");
   if (!fs.existsSync(path.join(projectRoot, inPathRel))) {
     throw new Error(
       `${inPathRel} does not exist. Every rendition is cut from the finished render, which is what keeps ` +
@@ -644,8 +644,8 @@ export async function runExportRendition(input: ExportRenditionInput): Promise<E
   const files: string[] = [];
 
   if (input.format === "gif") {
-    const outRel = input.outPath ?? path.join("output", `${videoName}.gif`);
-    sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
+    let outRel = input.outPath ?? path.join("output", `${videoName}.gif`);
+    outRel = sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
     fs.mkdirSync(path.dirname(path.join(projectRoot, outRel)), { recursive: true });
     const gifFps = input.fps ?? 12;
     const gifWidth = input.width ?? 720;
@@ -672,8 +672,8 @@ export async function runExportRendition(input: ExportRenditionInput): Promise<E
   }
 
   if (input.format === "screenshots") {
-    const dirRel = input.outDir ?? path.join("docs", "screenshots", videoName);
-    sanitizeRelativeOutPath(projectRoot, dirRel, "outDir");
+    let dirRel = input.outDir ?? path.join("docs", "screenshots", videoName);
+    dirRel = sanitizeRelativeOutPath(projectRoot, dirRel, "outDir");
     fs.mkdirSync(path.join(projectRoot, dirRel), { recursive: true });
 
     const entries: { file: string; beat: RenditionBeat }[] = [];
@@ -730,8 +730,8 @@ export async function runExportRendition(input: ExportRenditionInput): Promise<E
       atSeconds = beatMidpointSeconds(beat, fps);
     }
 
-    const posterRel = input.outPath ?? path.join("output", `${videoName}-poster.jpg`);
-    sanitizeRelativeOutPath(projectRoot, posterRel, "outPath");
+    let posterRel = input.outPath ?? path.join("output", `${videoName}-poster.jpg`);
+    posterRel = sanitizeRelativeOutPath(projectRoot, posterRel, "outPath");
     fs.mkdirSync(path.dirname(path.join(projectRoot, posterRel)), { recursive: true });
     const frame = await spawnCapture(
       "ffmpeg",
@@ -763,8 +763,8 @@ export async function runExportRendition(input: ExportRenditionInput): Promise<E
   }
 
   if (input.format === "share") {
-    const outRel = input.outPath ?? path.join(path.dirname(inPathRel), `${videoName}-share.mp4`);
-    sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
+    let outRel = input.outPath ?? path.join(path.dirname(inPathRel), `${videoName}-share.mp4`);
+    outRel = sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
     if (path.resolve(projectRoot, outRel) === path.resolve(projectRoot, inPathRel)) {
       throw new Error("outPath is the same file as the input render. Pick a different outPath.");
     }
@@ -776,8 +776,8 @@ export async function runExportRendition(input: ExportRenditionInput): Promise<E
   }
 
   if (input.format === "reels") {
-    const outRel = input.outPath ?? path.join(path.dirname(inPathRel), `${videoName}-reels.mp4`);
-    sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
+    let outRel = input.outPath ?? path.join(path.dirname(inPathRel), `${videoName}-reels.mp4`);
+    outRel = sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
     if (path.resolve(projectRoot, outRel) === path.resolve(projectRoot, inPathRel)) {
       throw new Error("outPath is the same file as the input render. Pick a different outPath.");
     }
@@ -792,8 +792,8 @@ export async function runExportRendition(input: ExportRenditionInput): Promise<E
   const deviceKey = input.device ?? "iphone-6.9";
   const device = STORE_DEVICES[deviceKey];
   if (!device) throw new Error(`Unknown device "${deviceKey}". Known: ${Object.keys(STORE_DEVICES).join(", ")}.`);
-  const dirRel = input.outDir ?? path.join("output", "store", deviceKey);
-  sanitizeRelativeOutPath(projectRoot, dirRel, "outDir");
+  let dirRel = input.outDir ?? path.join("output", "store", deviceKey);
+  dirRel = sanitizeRelativeOutPath(projectRoot, dirRel, "outDir");
   fs.mkdirSync(path.join(projectRoot, dirRel), { recursive: true });
 
   const wanted = input.beatIds?.length ? beats.filter((b) => input.beatIds!.includes(b.id)) : beats;

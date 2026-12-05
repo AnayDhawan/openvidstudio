@@ -319,8 +319,8 @@ async function captureScreenshot(
   const projectRoot = resolveProjectRoot(input.projectRoot);
   const target = input.viewport ?? DEFAULT_VIEWPORT;
 
-  const outPathRel = input.outPath ?? path.join("public", "images", `${beatId}.png`);
-  sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
+  let outPathRel = input.outPath ?? path.join("public", "images", `${beatId}.png`);
+  outPathRel = sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
   const outPathAbs = path.join(projectRoot, outPathRel);
 
   const deviceScaleFactor = input.deviceScaleFactor ?? DEFAULT_DEVICE_SCALE;

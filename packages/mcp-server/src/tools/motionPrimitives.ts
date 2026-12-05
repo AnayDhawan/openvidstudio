@@ -102,9 +102,9 @@ export function runAddMotionPrimitive(input: AddMotionPrimitiveInput): AddMotion
   }
 
   const primitivesDir = path.join(projectRoot, "src", "videos", videoName, "primitives");
-  if (input.outPath) sanitizeRelativeOutPath(projectRoot, input.outPath, "outPath");
-  const filePath = input.outPath
-    ? path.join(projectRoot, input.outPath)
+  const outPath = input.outPath ? sanitizeRelativeOutPath(projectRoot, input.outPath, "outPath") : undefined;
+  const filePath = outPath
+    ? path.join(projectRoot, outPath)
     : path.join(primitivesDir, `${primitive.componentName}.tsx`);
 
   if (fs.existsSync(filePath) && !input.overwrite) {

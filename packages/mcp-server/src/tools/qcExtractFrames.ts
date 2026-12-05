@@ -106,15 +106,15 @@ export async function runQcExtractFrames(input: QcExtractFramesInput): Promise<Q
   }
   const fps = beatsData.fps ?? 30;
 
-  const videoPathRel = input.videoPath ?? path.join("output", `${videoName}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, videoPathRel, "videoPath");
+  let videoPathRel = input.videoPath ?? path.join("output", `${videoName}.mp4`);
+  videoPathRel = sanitizeRelativeOutPath(projectRoot, videoPathRel, "videoPath");
   const videoPathAbs = path.join(projectRoot, videoPathRel);
   if (!fs.existsSync(videoPathAbs)) {
     throw new Error(`${videoPathAbs} does not exist. Call render_video first (or pass an explicit videoPath).`);
   }
 
-  const outDirRel = path.join("output", "qc", videoName);
-  sanitizeRelativeOutPath(projectRoot, outDirRel, "outDir");
+  let outDirRel = path.join("output", "qc", videoName);
+  outDirRel = sanitizeRelativeOutPath(projectRoot, outDirRel, "outDir");
   const outDirAbs = path.join(projectRoot, outDirRel);
   fs.mkdirSync(outDirAbs, { recursive: true });
 

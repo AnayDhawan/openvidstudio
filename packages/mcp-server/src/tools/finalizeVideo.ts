@@ -192,13 +192,13 @@ export interface FinalizeVideoResult {
 export async function runFinalizeVideo(input: FinalizeVideoInput): Promise<FinalizeVideoResult> {
   const videoName = sanitizeSegment(input.videoName, "videoName");
   const projectRoot = resolveProjectRoot(input.projectRoot);
-  const inRel = input.inPath ?? path.join("output", `${videoName}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, inRel, "inPath");
+  let inRel = input.inPath ?? path.join("output", `${videoName}.mp4`);
+  inRel = sanitizeRelativeOutPath(projectRoot, inRel, "inPath");
   if (!fs.existsSync(path.join(projectRoot, inRel))) {
     throw new Error(`${inRel} does not exist. Run render_video first.`);
   }
-  const outRel = input.outPath ?? path.join(path.dirname(inRel), `${videoName}-final.mp4`);
-  sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
+  let outRel = input.outPath ?? path.join(path.dirname(inRel), `${videoName}-final.mp4`);
+  outRel = sanitizeRelativeOutPath(projectRoot, outRel, "outPath");
   if (path.resolve(projectRoot, outRel) === path.resolve(projectRoot, inRel)) {
     throw new Error("outPath is the same file as inPath. Pick a different outPath so the original render is kept.");
   }

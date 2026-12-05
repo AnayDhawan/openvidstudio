@@ -31,8 +31,12 @@ export interface StitchCompositionInput {
    * path). `volume` defaults to 0.18 (today's under-narration level) when
    * beats.json's narration is "voice" or omitted, and 1.0 (full level, there is no VO to
    * duck under) when narration is "none".
+   *
+   * `false` writes no music layer even when public/audio/music-bed.mp3 exists, for a silent cut (a README GIF, a
+   * muted loop) in a project that keeps a bed for its main video. The choice is kept on later stitches of the same
+   * video until a musicBed object is passed (#261).
    */
-  musicBed?: { file: string; volume?: number };
+  musicBed?: { file: string; volume?: number } | false;
 }
 
 export interface LanguageComposition {
@@ -231,6 +235,15 @@ export function readExistingMusicLayer(
   return { file, volume, pinned };
 }
 
+/** True when a previous stitch of this video was asked for no music layer (musicBed: false), so a re-stitch keeps it off. */
+export function readMusicOff(demoPath: string): boolean {
+  try {
+    return /ovs-music-source: off\b/.test(fs.readFileSync(demoPath, "utf8"));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The fields of public/audio/<stem>.cues.json that useMusicClock reads, or null when the bed
  * has no cues file (or it does not parse, or carries no usable bpm). The first downbeat offset
@@ -274,6 +287,8 @@ function renderDemoTsx(opts: {
   musicBedFile: string | null;
   musicBedVolume: number;
   musicBedSource: StitchCompositionResult["musicBedSource"];
+  /** musicBed: false was asked for (now or on an earlier stitch): write the marker that keeps it off. */
+  musicOff?: boolean;
   hasMusicCues: boolean;
   /** True when some beat has word timings: the composition then imports them and provides them to scenes. */
   hasNarrationWords: boolean;
@@ -281,7 +296,7 @@ function renderDemoTsx(opts: {
   /** Frames either side of a cut a transition overlay covers, or null when no beat has a transition. */
   transitionHalf: number | null;
 }): string {
-  const { componentName, beats, voByLanguage, baseLanguage, musicBedFile, musicBedVolume, musicBedSource, hasMusicCues, hasNarrationWords, hasOverrides, transitionHalf } = opts;
+  const { componentName, beats, voByLanguage, baseLanguage, musicBedFile, musicBedVolume, musicBedSource, musicOff, hasMusicCues, hasNarrationWords, hasOverrides, transitionHalf } = opts;
   const sceneImports = beats
     .map((b) => `import { ${pascalCase(b.id)} } from "${sceneImportPath(b)}";`)
     .join("\n");
@@ -302,7 +317,10 @@ function renderDemoTsx(opts: {
         <Audio src={staticFile(${JSON.stringify(`audio/${musicBedFile}`)})} volume={${musicBedVolume}} loop />
       </Sequence>
 `
-    : "";
+    : musicOff
+      ? `      {/* ovs-music-source: off (musicBed: false; pass a musicBed object to stitch_composition to add one) */}
+`
+      : "";
   // overrides.tsx is a dev-authored extension point this tool only ever references, never
   // writes: re-running stitch_composition regenerates everything above but always imports
   // the same still-there file, so a hand-added layer survives a re-stitch instead of being
@@ -477,7 +495,7 @@ function stitchComposition(input: StitchCompositionInput): StitchCompositionResu
     throw new Error(`${beatsPath} has no beats.`);
   }
   for (const b of beats) {
-    if (b.scene) sanitizeRelativeOutPath(videoDir, b.scene, `beat "${b.id}"'s scene`);
+    if (b.scene) b.scene = sanitizeRelativeOutPath(videoDir, b.scene, `beat "${b.id}"'s scene`);
   }
 
   const config = loadConfig(projectRoot);
@@ -559,7 +577,10 @@ function stitchComposition(input: StitchCompositionInput): StitchCompositionResu
     existingLayer !== null &&
     existingLayer.pinned &&
     fs.existsSync(path.join(projectRoot, "public", "audio", existingLayer.file));
-  if (existingLayer?.pinned && !existingLayerUsable && !input.musicBed?.file) {
+  // musicBed: false, now or on an earlier stitch of this video that nobody has overridden since.
+  const pick = input.musicBed || undefined;
+  const musicOff = input.musicBed === false || (input.musicBed === undefined && readMusicOff(demoPath));
+  if (!musicOff && existingLayer?.pinned && !existingLayerUsable && !pick?.file) {
     warnings.push(
       `The previous stitch used public/audio/${existingLayer.file} as the music bed, but that file is gone. ` +
         `Falling back to auto-detection. Restore the file or pass musicBed to pick one explicitly.`,
@@ -568,12 +589,15 @@ function stitchComposition(input: StitchCompositionInput): StitchCompositionResu
 
   let musicBedFile: string | null;
   let musicBedSource: StitchCompositionResult["musicBedSource"];
-  if (input.musicBed?.file) {
-    const exists = fs.existsSync(path.join(projectRoot, "public", "audio", input.musicBed.file));
+  if (musicOff) {
+    musicBedFile = null;
+    musicBedSource = "none";
+  } else if (pick?.file) {
+    const exists = fs.existsSync(path.join(projectRoot, "public", "audio", pick.file));
     if (!exists) {
-      throw new Error(`musicBed.file "${input.musicBed.file}" does not exist at public/audio/${input.musicBed.file}`);
+      throw new Error(`musicBed.file "${pick.file}" does not exist at public/audio/${pick.file}`);
     }
-    musicBedFile = input.musicBed.file;
+    musicBedFile = pick.file;
     musicBedSource = "explicit";
   } else if (existingLayer && existingLayerUsable) {
     // A re-stitch must not undo a hand-picked track. Auto-detection only decides the first time.
@@ -590,7 +614,7 @@ function stitchComposition(input: StitchCompositionInput): StitchCompositionResu
   // it had, since that may have been tuned by hand.
   const narrationMode = beatsData.narration === "none" ? "none" : "voice";
   const musicBedVolume =
-    input.musicBed?.volume ??
+    pick?.volume ??
     (musicBedSource === "preserved" && existingLayer ? existingLayer.volume : narrationMode === "none" ? 1.0 : 0.18);
   const hasOverrides = fs.existsSync(path.join(videoDir, "overrides.tsx"));
 
@@ -622,6 +646,7 @@ function stitchComposition(input: StitchCompositionInput): StitchCompositionResu
     musicBedFile,
     musicBedVolume,
     musicBedSource,
+    musicOff,
     hasMusicCues: musicCues !== null,
     hasNarrationWords,
     hasOverrides,
@@ -714,7 +739,7 @@ export function registerStitchComposition(server: McpServer): void {
         requireNarration: z.boolean().optional(),
         languages: z.array(z.string()).optional(),
         baseLanguage: z.string().optional(),
-        musicBed: z.object({ file: z.string().min(1), volume: z.number().min(0).optional() }).optional(),
+        musicBed: z.union([z.object({ file: z.string().min(1), volume: z.number().min(0).optional() }), z.literal(false)]).optional(),
       },
     },
     async (input) => runTool("stitch_composition", () => runStitchComposition(input)),

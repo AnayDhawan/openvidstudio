@@ -234,6 +234,10 @@ first and last stills of each beat 3 frames inside it, which is inside the overl
 `stitch_composition` a `musicBed: { file, volume }` to control the bed and its mix level
 directly; it otherwise defaults the bed to full volume with no narration to duck under.
 
+**A silent cut** (a README GIF, a muted loop) in a project that keeps `public/audio/music-bed.mp3` for its
+main video: pass `musicBed: false`. No music layer is written, the result reports `musicBedSource: "none"`, and
+later stitches of that video keep it off until a `musicBed` object is passed.
+
 **`<video>/overrides.tsx`** (optional): if this file exists, `stitch_composition` imports and
 renders it as an extra layer on every stitch, without ever writing to it itself. This is the
 place for a hand-added layer (an extra callout, a one-off effect) that needs to survive a

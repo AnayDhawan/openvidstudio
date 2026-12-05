@@ -70,6 +70,22 @@ console.log("\n== the music layer: defaults, and which track wins ==");
   check("no bed at all is reported as none with no layer written", none.musicBedSource === "none" && none.musicBedFile === null && !demoText(nothing).includes("<Audio src={staticFile(\"audio/m"));
 }
 
+console.log("\n== musicBed: false leaves the auto-detected bed out (#261) ==");
+{
+  const p = makeProject({ narration: "none" });
+  touchAudio(p.root, "music-bed.mp3");
+  const auto = stitch(p);
+  check("with music-bed.mp3 present and no musicBed, the bed is auto-detected", auto.musicBedSource === "auto" && auto.musicBedFile === "music-bed.mp3");
+  const off = runStitchComposition({ projectRoot: p.root, videoName: "m", musicBed: false });
+  check("musicBed: false writes no music layer and reports the source as none", off.musicBedSource === "none" && off.musicBedFile === null && off.musicBedFound === false && !demoText(p).includes('<Audio src={staticFile("audio/music-bed.mp3")'));
+  check("...and marks the composition so a later stitch can tell it was asked for", demoText(p).includes("ovs-music-source: off"));
+  check("music-bed.mp3 itself is left where it is", fs.existsSync(path.join(p.root, "public", "audio", "music-bed.mp3")));
+  const again = stitch(p);
+  check("re-stitching without musicBed keeps the music off", again.musicBedSource === "none" && demoText(p).includes("ovs-music-source: off"));
+  const back = stitch(p, { file: "music-bed.mp3" });
+  check("passing a musicBed object turns the bed back on", back.musicBedSource === "explicit" && back.musicBedFile === "music-bed.mp3" && !demoText(p).includes("ovs-music-source: off"));
+}
+
 console.log("\n== a hand-picked track survives a re-stitch (#64) ==");
 {
   const p = makeProject();

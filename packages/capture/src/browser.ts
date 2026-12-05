@@ -155,7 +155,15 @@ async function recordCursorPoint(
 ): Promise<void> {
   try {
     const center = await page.$eval(selector, (el) => {
-      el.scrollIntoView({ block: "center", inline: "center" });
+      // Scroll only when the target is not fully on screen, and then by the least distance, the way the action's own
+      // scroll does. Centring it every time moved the page before every click, which a recording shows as a jump
+      // right before the click (#262).
+      const before = el.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const vh = document.documentElement.clientHeight;
+      if (before.top < 0 || before.left < 0 || before.bottom > vh || before.right > vw) {
+        el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
       const r = el.getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     });

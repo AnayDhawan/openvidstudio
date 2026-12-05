@@ -1,0 +1,58 @@
+# Publishes @openvidstudio/capture, core and mcp-server to npm with trusted publishing (OIDC), so no npm token is
+# stored anywhere. Each package's trusted-publisher entry on npmjs.com must name this repository and this file
+# (release.yml). Run it from the Actions tab, or push a v* tag.
+#
+# Each package is packed with pnpm, which rewrites mcp-server's workspace:* dependency on capture to the real version,
+# and the tarball is published with npm, which handles the OIDC exchange (npm 11.5 or later, from Node 24). A version
+# already on npm is skipped, so a re-run after a partial failure publishes only what is missing. Order matters:
+# mcp-server depends on capture.
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-version-alignment.mjs
+      - run: pnpm --filter @openvidstudio/capture build
+      - run: pnpm --filter @openvidstudio/core typecheck
+      - run: pnpm --filter @openvidstudio/mcp-server build
+      - name: Publish the packages that are not on npm yet
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --version
+          for dir in packages/capture packages/core packages/mcp-server; do
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipped"
+              continue
+            fi
+            tarball=$(cd "$dir" && pnpm pack --pack-destination "$RUNNER_TEMP" | tail -n 1)
+            echo "publishing $name@$version from $tarball"
+            npm publish "$tarball" --access public --provenance
+          done

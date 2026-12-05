@@ -1949,7 +1949,7 @@
       "name": "TransitionOverlay",
       "kind": "visual",
       "source": "packages/core/src/TransitionOverlay.tsx",
-      "line": 76,
+      "line": 79,
       "api": {
         "heading": "Backgrounds and transitions",
         "anchor": "backgrounds-and-transitions"

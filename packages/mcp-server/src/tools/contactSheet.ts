@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { resolveProjectRoot, sanitizeSegment, pascalCase, spawnCapture } from "../util";
+import { resolveProjectRoot, sanitizeRelativeOutPath, sanitizeSegment, pascalCase, spawnCapture } from "../util";
 import { runTool } from "./mcp";
 
 /**
@@ -145,7 +145,8 @@ export async function runContactSheet(input: ContactSheetInput): Promise<Contact
 
   const columns = Math.min(4, Math.ceil(Math.sqrt(frames.length)));
   const rows = Math.ceil(frames.length / columns);
-  const sheetPath = path.join(projectRoot, input.outPath ?? path.join("output", "contact-sheet.jpg"));
+  // Checked like every other outPath: inside the project, and an absolute one taken as given (#260).
+  const sheetPath = path.join(projectRoot, sanitizeRelativeOutPath(projectRoot, input.outPath ?? path.join("output", "contact-sheet.jpg"), "outPath"));
   fs.mkdirSync(path.dirname(sheetPath), { recursive: true });
 
   const args = buildContactSheetArgs(frames.map((f) => f.file), tileWidth, columns, rows, sheetPath);

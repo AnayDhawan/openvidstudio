@@ -27,8 +27,7 @@ export function applyScenario<T extends ScenarioInput>(input: T): Omit<T, "url" 
     throw new Error("Pass either scenarioPath or interactions, not both: the scenario compiles to the interactions.");
   }
   const projectRoot = resolveProjectRoot(input.projectRoot);
-  sanitizeRelativeOutPath(projectRoot, scenarioPath, "scenarioPath");
-  const file = path.join(projectRoot, scenarioPath);
+  const file = path.join(projectRoot, sanitizeRelativeOutPath(projectRoot, scenarioPath, "scenarioPath"));
   if (!fs.existsSync(file)) throw new Error(`No scenario file at ${file}.`);
   const compiled = compileScenario(loadScenarioFile(file));
   const url = input.url ?? compiled.url;

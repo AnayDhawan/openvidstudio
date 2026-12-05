@@ -92,8 +92,8 @@ async function importHiggsfieldClip(
   const beatId = sanitizeSegment(input.beatId, "beatId");
   const projectRoot = resolveProjectRoot(input.projectRoot);
 
-  const outPathRel = input.outPath ?? path.join("public", "video", `${beatId}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
+  let outPathRel = input.outPath ?? path.join("public", "video", `${beatId}.mp4`);
+  outPathRel = sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
   const outPathAbs = path.join(projectRoot, outPathRel);
 
   const buffer =

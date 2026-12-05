@@ -314,8 +314,8 @@ export function runComposeScore(input: ComposeScoreInput): ComposeScoreResult {
   if (!OUT_FILE_PATTERN.test(outFile)) {
     throw new Error(`outFile "${outFile}" must be a bare filename ending in .mp3 (letters, numbers, "-", "_").`);
   }
-  const mp3Rel = path.join("public", "audio", outFile);
-  sanitizeRelativeOutPath(projectRoot, mp3Rel, "outFile");
+  let mp3Rel = path.join("public", "audio", outFile);
+  mp3Rel = sanitizeRelativeOutPath(projectRoot, mp3Rel, "outFile");
   const mp3Abs = path.join(projectRoot, mp3Rel);
   const trackName = mp3Rel.replace(/\\/g, "/");
 

@@ -190,8 +190,8 @@ function estimateTempoAndGrid(
 
 export async function runMusicCues(input: MusicCuesInput): Promise<MusicCuesResult> {
   const projectRoot = resolveProjectRoot(input.projectRoot);
-  sanitizeRelativeOutPath(projectRoot, input.track, "track");
-  const trackAbs = path.join(projectRoot, input.track);
+  const track = sanitizeRelativeOutPath(projectRoot, input.track, "track");
+  const trackAbs = path.join(projectRoot, track);
   if (!fs.existsSync(trackAbs)) {
     throw new Error(`"${input.track}" does not exist under ${projectRoot}.`);
   }

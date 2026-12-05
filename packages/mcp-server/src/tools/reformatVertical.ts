@@ -261,10 +261,9 @@ export async function runReformatVertical(input: ReformatVerticalInput): Promise
     throw new Error(`${beatsPath} has no beats.`);
   }
 
-  const inPathRel = input.inPath ?? path.join("output", `${videoName}.mp4`);
-  const outPathRel = input.outPath ?? path.join("output", `${videoName}-${targetWidth}x${targetHeight}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, inPathRel, "inPath");
-  sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
+  let inPathRel = input.inPath ?? path.join("output", `${videoName}.mp4`);
+  let outPathRel = input.outPath ?? path.join("output", `${videoName}-${targetWidth}x${targetHeight}.mp4`);
+    inPathRel = sanitizeRelativeOutPath(projectRoot, inPathRel, "inPath"); outPathRel = sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
   const inPathAbs = path.join(projectRoot, inPathRel);
   if (!fs.existsSync(inPathAbs)) {
     throw new Error(`${inPathAbs} does not exist. Render the 16:9 video first, then reformat it.`);

@@ -344,8 +344,8 @@ export async function runRenderStills(input: RenderStillsInput): Promise<RenderS
     }
   }
 
-  const baseOutRel = input.outDir ?? path.join("output", "stills", videoName);
-  sanitizeRelativeOutPath(projectRoot, baseOutRel, "outDir");
+  let baseOutRel = input.outDir ?? path.join("output", "stills", videoName);
+  baseOutRel = sanitizeRelativeOutPath(projectRoot, baseOutRel, "outDir");
   const outDirRel = input.round === undefined ? baseOutRel : path.join(baseOutRel, `round-${sanitizeSegment(String(input.round), "round")}`);
   const outDirAbs = path.join(projectRoot, outDirRel);
 

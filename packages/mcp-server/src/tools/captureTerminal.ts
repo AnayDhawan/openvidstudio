@@ -95,8 +95,8 @@ async function captureTerminal(input: CaptureTerminalInput): Promise<CaptureTerm
   const beatId = sanitizeSegment(input.beatId, "beatId");
   const projectRoot = resolveProjectRoot(input.projectRoot);
 
-  const outPathRel = input.outPath ?? path.join("public", "terminal", `${beatId}.json`);
-  sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
+  let outPathRel = input.outPath ?? path.join("public", "terminal", `${beatId}.json`);
+  outPathRel = sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
   const outPathAbs = path.join(projectRoot, outPathRel);
   fs.mkdirSync(path.dirname(outPathAbs), { recursive: true });
 

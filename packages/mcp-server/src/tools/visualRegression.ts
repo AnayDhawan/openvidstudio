@@ -125,16 +125,15 @@ export async function runVisualRegression(input: VisualRegressionInput): Promise
   if (!Array.isArray(beats) || beats.length === 0) throw new Error(`${beatsPath} has no beats.`);
   const fps = doc.fps ?? 30;
 
-  const videoRel = input.videoPath ?? path.join("output", `${videoName}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, videoRel, "videoPath");
+  let videoRel = input.videoPath ?? path.join("output", `${videoName}.mp4`);
+  videoRel = sanitizeRelativeOutPath(projectRoot, videoRel, "videoPath");
   if (!fs.existsSync(path.join(projectRoot, videoRel))) {
     throw new Error(`${videoRel} does not exist. Render the video before diffing it.`);
   }
 
-  const baselineRel = input.baselineDir ?? path.join("output", "visual-baseline", videoName);
-  const outRel = input.outDir ?? path.join("output", "visual-diff", videoName);
-  sanitizeRelativeOutPath(projectRoot, baselineRel, "baselineDir");
-  sanitizeRelativeOutPath(projectRoot, outRel, "outDir");
+  let baselineRel = input.baselineDir ?? path.join("output", "visual-baseline", videoName);
+  let outRel = input.outDir ?? path.join("output", "visual-diff", videoName);
+    baselineRel = sanitizeRelativeOutPath(projectRoot, baselineRel, "baselineDir"); outRel = sanitizeRelativeOutPath(projectRoot, outRel, "outDir");
   const baselineAbs = path.join(projectRoot, baselineRel);
   const outAbs = path.join(projectRoot, outRel);
   fs.mkdirSync(baselineAbs, { recursive: true });

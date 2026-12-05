@@ -314,8 +314,8 @@ async function captureScreenRecording(
   const speed = input.speed ?? 1;
   if (!(speed > 0)) throw new Error("speed must be greater than 0. 2 is twice as fast, 0.5 is half speed.");
 
-  const outPathRel = input.outPath ?? path.join("public", "video", `${beatId}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
+  let outPathRel = input.outPath ?? path.join("public", "video", `${beatId}.mp4`);
+  outPathRel = sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
   const outPathAbs = path.join(projectRoot, outPathRel);
 
   const browser = await launchChromium();

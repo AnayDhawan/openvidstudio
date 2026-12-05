@@ -434,8 +434,8 @@ export function prepareRenderVideo(input: RenderVideoInput): PreparedRenderVideo
   if (!COMPOSITION_ID_RE.test(compositionId)) {
     throw new Error(`compositionId "${compositionId}" is not safe (letters, numbers, "-", "_" only).`);
   }
-  const outPathRel = input.outPath ?? path.join("output", `${videoName}.mp4`);
-  sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
+  let outPathRel = input.outPath ?? path.join("output", `${videoName}.mp4`);
+  outPathRel = sanitizeRelativeOutPath(projectRoot, outPathRel, "outPath");
 
   const brandLocked = fs.existsSync(path.join(projectRoot, "src", "brand.ts"));
   if (!brandLocked && input.skipBrandLock !== true) {

@@ -187,6 +187,12 @@ function declaredWidths(src: string): number[] {
  * true. This reads the scene source for numbers inside visible text (JSX text, and the string
  * props text, label, title, name, caption, value) and returns them. Years, version strings
  * and single digits are not claims and are skipped.
+ *
+ * Only numbers rendered into text are claims (#274). Animation arguments never render: they
+ * live inside `interpolate(...)`, `spring(...)`, `useCurrentFrame` comparisons, `Sequence`
+ * props, camera keyframes and style values, all of which sit in braces, so the JSX-text scan
+ * never sees them. A `d:d` shape label ("16:9", "9:16", a phone's "9:41") is likewise not a
+ * claim: neither side of the colon is a fact the scene is asserting from memory.
  */
 export function typedNumbers(src: string): string[] {
   const candidates: string[] = [];
@@ -194,7 +200,11 @@ export function typedNumbers(src: string): string[] {
   for (const m of src.matchAll(/\b(?:text|label|title|name|caption|value)\s*=\s*(?:"([^"]*\d[^"]*)"|'([^']*\d[^']*)')/g)) candidates.push((m[1] ?? m[2])!);
   const found: string[] = [];
   for (const text of candidates) {
-    for (const m of text.matchAll(/(?<![\w.])(v?)(\d(?:[\d,]*\d)?(?:\.\d+)?)(?![\w])/g)) {
+    // A number ratio labels a shape, a clock face or a measure ("16:9", "9:41", "3:1") and
+    // is not a claim about the product; drop the whole pair rather than one side, so a real
+    // claim of "16" elsewhere in the same file still fires (#274).
+    const visible = text.replace(/\b\d+(?:\.\d+)?\s*:\s*\d+(?:\.\d+)?\b/g, " ");
+    for (const m of visible.matchAll(/(?<![\w.])(v?)(\d(?:[\d,]*\d)?(?:\.\d+)?)(?![\w])/g)) {
       const token = m[2]!;
       if (m[1] === "v") continue;
       if (/^(19|20)\d{2}$/.test(token)) continue;

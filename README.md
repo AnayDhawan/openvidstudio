@@ -25,7 +25,7 @@ your machine.
 ---
 
 <p align="center">
-  <img src="brand/demo.gif" alt="openvidstudio's site, then the director-mode films it made for TourneyRadar, StudyMap, Components and oss-launch, then its closing call to action" width="720">
+  <img src="brand/demo.gif" alt="The openvidstudio pipeline on its own site: a plan you approve in beats.json, a real click on the live page, the hero split into depth layers, a spotlight, three transitions, a check measured on the rendered frames, then the same page at 16:9 and 9:16" width="720">
 </p>
 
 ## What it does

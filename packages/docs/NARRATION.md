@@ -515,7 +515,10 @@ requiring a brief. The section arc is the same seven-label vocabulary as everywh
 else in this doc set: intro, tension, reveal, groove, break, peak, outro. Sections have
 to be contiguous, each one's `endBar` equal to the next one's `startBar`; a gap or
 overlap is rejected before anything is composed, naming exactly which two sections
-don't connect.
+don't connect. Bars count from 1 in the brief: bar 1 is the first bar, `endBar` is the
+first bar of the next section, and an impact point's `bar` is the bar the listener
+hears it land on. The score's cues count from 0 (as `useMusicClock` does), and
+`compose_score` converts at the boundary.
 
 The actual composition and mastering is a Python engine
 (`packages/mcp-server/py/compose-score.py`), not this server: key/harmony, the

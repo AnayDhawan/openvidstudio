@@ -28,7 +28,9 @@ spec.json fields:
     key            string, "<tonic> major" or "<tonic> minor", e.g. "D minor".
     sections       [{label, bars}], contiguous, in order. label is one of
                    intro, tension, reveal, groove, break, peak, outro.
-    impacts        [{label, atBar, atBeat}], atBeat defaults to 0.
+    impacts        [{label, atBar, atBeat}], atBeat defaults to 0. atBar counts
+                   from 0: the first bar of the score is atBar 0. The brief's
+                   bars count from 1; compose_score converts at the boundary.
     mode           "bed" or "music". Sets the default loudness target
                    (-15 LUFS under narration, -14 LUFS for music-only) when
                    targetLufs is not given.

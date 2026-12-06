@@ -177,9 +177,10 @@ interface TextProbe {
   /** Inside a data-ovs-hud element (ChapterHud): chrome, exempt from size and reading checks. */
   hud?: boolean;
   /**
-   * Inside a data-ovs-chrome element: a window's own title bar or address bar (BrowserFrame,
-   * TerminalReplay, CodePanel). Held to the label minimum, and exempt from the crop, safe-area and
-   * reading checks, because a camera push into the content is meant to take the window edge with it.
+   * Inside a data-ovs-chrome element: a window's own title bar, address bar, or line-number gutter
+   * (BrowserFrame, TerminalReplay, CodePanel). Held to the label minimum, and exempt from the crop,
+   * safe-area, reading and contrast checks, because a push into the content is meant to take the
+   * window edge with it and window chrome like dim line numbers is decorative rather than copy.
    */
   chrome?: boolean;
   /** Furthest the text box reaches past the title-safe inset, in output pixels (0 if inside). */
@@ -654,7 +655,7 @@ export function judgeBeat(opts: {
   for (const probes of samples) {
     const seen = new Map<string, number>();
     for (const p of probes) {
-      if (p.hud || p.opacity < 0.5 || !p.rgba || !p.bg || p.rgba[3] < 0.2) continue;
+      if (p.hud || p.chrome || p.opacity < 0.5 || !p.rgba || !p.bg || p.rgba[3] < 0.2) continue;
       const ratio = contrastAgainst(p.rgba, p.opacity, p.bg);
       const min = p.fontPx >= LARGE_TEXT_PX ? MIN_CONTRAST_LARGE : MIN_CONTRAST;
       if (ratio < min) seen.set(p.text, Math.min(seen.get(p.text) ?? Infinity, ratio));

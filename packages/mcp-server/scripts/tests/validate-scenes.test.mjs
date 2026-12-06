@@ -268,6 +268,7 @@ console.log("\n== Part 53: validate_scenes render mode, pure judgement (C7) ==")
   check("scene text over the HUD is flagged", run(same(probe({ text: "covered", hudOverlap: 0.5 }))).some((f) => f.check === "hud-overlap"));
   check("a sliver of overlap is not", !run(same(probe({ hudOverlap: 0.02 }))).some((f) => f.check === "hud-overlap"));
   check("HUD chrome is exempt from the text-size and reading checks", !run(same(probe({ hud: true, fontPx: 12, text: words }))).some((f) => f.check === "text-size" || f.check === "reading-time"));
+  check("window chrome (data-ovs-chrome) is exempt from the contrast check", !run(same(probe({ chrome: true, fontPx: 22, rgba: [58, 66, 82, 1], bg: [16, 20, 29] }))).some((f) => f.check === "contrast"));
 
   // ---- C8: numbers shown on screen come from facts or a capture ----
   {
@@ -423,6 +424,32 @@ if (fs.existsSync(templateNodeModules)) {
       "",
     ].join("\n"),
   );
+  // A CodePanel with 14 lines (the dim #3A4252 line numbers in the gutter are window chrome).
+  const codeLines = Array.from({ length: 14 }, (_, i) => [
+    { t: "const ", c: "kw" },
+    { t: `step${i + 1}`, c: "plain" },
+    { t: " = ", c: "plain" },
+    { t: "runCheck", c: "fn" },
+    { t: "(", c: "plain" },
+    { t: `"ok"`, c: "str" },
+    { t: ");", c: "plain" },
+  ]);
+  fs.writeFileSync(
+    path.join(customDir, "CodeScene.tsx"),
+    [
+      'import React from "react";',
+      'import { CinematicScene, CodePanel, E } from "@openvidstudio/core";',
+      `const LINES = ${JSON.stringify(codeLines)};`,
+      "export const CodeScene: React.FC = () => (",
+      "  <CinematicScene camera={[{ frame: 0, x: 960, y: 540, scale: 1.0 }, { frame: 150, x: 960, y: 540, scale: 1.08, easing: E.drift }]}>",
+      '    <div style={{ position: "absolute", left: 530, top: 220 }}>',
+      '      <CodePanel title="sample.ts" lines={LINES} />',
+      "    </div>",
+      "  </CinematicScene>",
+      ");",
+      "",
+    ].join("\n"),
+  );
   // A brand palette, written before stitching so Root.tsx imports it first. The colours are
   // distinctive on purpose: the palette check looks for them in the rendered frames.
   fs.writeFileSync(
@@ -437,6 +464,7 @@ if (fs.existsSync(templateNodeModules)) {
         { id: "good-scene", start: 0, duration: 150, scene: "./custom-scenes/GoodScene.tsx" },
         { id: "bad-scene", start: 150, duration: 60, scene: "./custom-scenes/BadScene.tsx" },
         { id: "extras-scene", start: 210, duration: 150, scene: "./custom-scenes/ExtrasScene.tsx" },
+        { id: "code-scene", start: 360, duration: 150, scene: "./custom-scenes/CodeScene.tsx" },
       ],
     }),
   );
@@ -447,8 +475,9 @@ if (fs.existsSync(templateNodeModules)) {
   const forBeat = (id, kind) => renderFindings.filter((f) => f.beatId === id && f.check === kind);
   console.log("  render findings:", JSON.stringify(renderFindings.map((f) => [f.beatId, f.check, f.severity])));
 
-  check("render mode measured all three beats and skipped none", res.render?.beatsMeasured === 3 && res.render.beatsSkipped.length === 0);
+  check("render mode measured all four beats and skipped none", res.render?.beatsMeasured === 4 && res.render.beatsSkipped.length === 0);
   check("the correct scene has zero render findings (no false positives)", renderFindings.filter((f) => f.beatId === "good-scene").length === 0);
+  check("a rendered CodePanel with dim line numbers produces no contrast finding", forBeat("code-scene", "contrast").length === 0);
   check("the broken scene has no em dash, contrast, safe-area or HUD findings it did not earn", ["em-dash", "contrast", "safe-area", "hud-overlap"].every((k) => forBeat("bad-scene", k).length === 0));
   check("the em dash in the extras scene is found, as an error", forBeat("extras-scene", "em-dash").length === 1 && forBeat("extras-scene", "em-dash")[0].severity === "error");
   check("text nearly the colour of its panel fails contrast, measured against the rendered pixels", forBeat("extras-scene", "contrast").length === 1 && forBeat("extras-scene", "contrast")[0].message.includes("barely visible"));
@@ -462,7 +491,7 @@ if (fs.existsSync(templateNodeModules)) {
   check("the broken scene is flagged for dead frames", forBeat("bad-scene", "dead-frames").length === 1);
   check(
     "the static pass reads each beat's bespoke scene override and finds no error in either",
-    res.scenesChecked === 3 && res.findings.filter((f) => f.source === "static" && f.severity === "error").length === 0,
+    res.scenesChecked === 4 && res.findings.filter((f) => f.source === "static" && f.severity === "error").length === 0,
   );
   check("a crop error makes the result not ok", res.ok === false);
 

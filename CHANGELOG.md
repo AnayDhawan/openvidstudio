@@ -7,7 +7,11 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-06
+
 ### Added
+
+- **Releases publish from CI (`release.yml`).** npm ends direct token publishing in January 2027, so the `release` workflow packs `capture`, `core` and `mcp-server` with pnpm (which rewrites `workspace:*`), publishes each tarball with provenance over trusted publishing, and skips a version that is already on npm, so a re-run only publishes what is missing. RELEASING.md step 2 describes it.
 
 - **`stitch_composition` takes `musicBed: false` (#261).** A silent cut (a README GIF, a muted loop) in a project that keeps `public/audio/music-bed.mp3` for its main video no longer means moving the file aside: no music layer is written, the result reports `musicBedSource: "none"`, and later stitches of that video keep it off until a `musicBed` object is passed. PIPELINE.md documents it.
 - **Every template is tested at the start, middle and end of its camera move (#207).** `template-camera-matrix` scaffolds each of the fifteen templates and the starter in a 16:9 and a 9:16 project, reads the camera keyframes from each scene, and runs the crop and text-size checks on those three frames. It prints a table of template by camera position, and two controls (text shrunk to 18px, a camera pushed to 2.6) must fail it. A new `camera-matrix` CI job runs it on every push and pull request. The render checks take `sampleFrames` per beat for this.
@@ -30,6 +34,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Dependencies: Remotion 4.0.547 and js-yaml 5.5.0, with the minor and patch bumps.** Remotion moves on every manifest at once, because the version-alignment check fails a bump that moves only half of the family.
 - **The render checks know window chrome and icons.** Text inside a `data-ovs-chrome` element (the title or address bar of `BrowserFrame`, `TerminalReplay` and `CodePanel`) is held to the 16px label minimum and left out of the crop, safe-area and reading-time checks, since a push into the content is meant to take the window edge with it. A run with no letter or digit (a check mark, an arrow) is not held to a text size. API.md documents both markers, and the three sounds it was missing (`SoftClick`, `Bong`, `Drop`).
 - **The README feature list covers `realOnly`, `capture_beats`, scenario files and viewports, the new primitives and templates, and the render checks.**
 

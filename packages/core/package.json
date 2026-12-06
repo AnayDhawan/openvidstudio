@@ -1,6 +1,6 @@
 {
   "name": "@openvidstudio/core",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Camera rig, shot moves, transitions, motion, sound, look pass and scene components shared by every openvidstudio video project.",
   "license": "Apache-2.0",
   "engines": {

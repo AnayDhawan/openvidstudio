@@ -101,6 +101,7 @@ export const CodePanel: React.FC<{
               }}
             >
               <span
+                data-ovs-chrome=""
                 style={{
                   width: fontSize * 2.4,
                   textAlign: "right",

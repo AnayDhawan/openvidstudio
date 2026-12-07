@@ -7,6 +7,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`CodePanel` line-number gutter marked as `data-ovs-chrome` so `validate_scenes` contrast skips it (#276).** The gutter keeps its deliberately dim `#3A4252` color while `validate_scenes` render checks exempt `data-ovs-chrome` elements from the contrast gate just like `data-ovs-hud`.
+
 ## [2.2.0] - 2026-12-06
 
 ### Added

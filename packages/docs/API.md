@@ -77,10 +77,10 @@ Rules of thumb:
   that takes longer to read than the beat lasts (3 words/sec), and beats that never change.
 - Two attributes tell those render checks what a piece of text is. `data-ovs-label` (Pill,
   ToolChip, RepoCta's chips) holds it to the lower label minimum, 16px. `data-ovs-chrome` marks a
-  window's own title or address bar (BrowserFrame, TerminalReplay, CodePanel): it gets the label
-  minimum too and is left out of the crop, safe-area and reading-time checks, because a push into
-  the content is meant to take the window edge with it. A run with no letter or digit (a check
-  mark, an arrow) is an icon and is not held to a text size.
+  window's own title bar, address bar, or line-number gutter (BrowserFrame, TerminalReplay,
+  CodePanel): it gets the label minimum too and is left out of the crop, safe-area, reading-time
+  and contrast checks, because a push into the content is meant to take the window edge with it. A
+  run with no letter or digit (a check mark, an arrow) is an icon and is not held to a text size.
 - Every template is measured at the start, middle and end of its own camera move, in 16:9 and
   9:16, by `scripts/tests/template-camera-matrix.test.mjs` in CI: no cropped text and no text
   below the minimum at any of those frames.

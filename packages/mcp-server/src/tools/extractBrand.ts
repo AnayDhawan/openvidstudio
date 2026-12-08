@@ -39,7 +39,7 @@ const TW_CANDIDATES = [
 
 const LOGO_DIRS = ["brand", "public/brand", "public", "assets", "src/assets", "docs/media"];
 const LOGO_HINTS = /(wordmark|logo|lockup|brandmark|mark)\b/i;
-const LOGO_EXT = [".svg", ".png", ".webp"];
+const LOGO_EXT = new Set([".svg", ".png", ".webp"]);
 
 /** Hex, rgb() and hsl() all appear in the wild. Keep whatever form the repo used. */
 const COLOR_VALUE = /(#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)|oklch\([^)]+\))/;
@@ -367,7 +367,7 @@ function findLogo(repo: string): { file: string; rel: string } | null {
     }
     for (const e of entries) {
       const ext = path.extname(e).toLowerCase();
-      if (!LOGO_EXT.includes(ext)) continue;
+      if (!LOGO_EXT.has(ext)) continue;
       if (!LOGO_HINTS.test(e)) continue;
       // Prefer a wordmark over a bare mark, and svg over raster.
       let score = 0;

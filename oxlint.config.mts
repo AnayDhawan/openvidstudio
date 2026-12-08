@@ -69,7 +69,6 @@ export default defineConfig({
     'typescript/no-require-imports': 'off',
     // Temporary: fixed rule by rule in the commits that follow.
     'typescript/await-thenable': 'off',
-    'unicorn/prefer-set-has': 'off',
   },
   overrides: [
     // Tests keep unused helpers and swallow expected errors.

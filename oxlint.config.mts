@@ -67,8 +67,6 @@ export default defineConfig({
     'preserve-caught-error': 'off',
     // Lazy `require` in the CommonJS builds is intentional.
     'typescript/no-require-imports': 'off',
-    // Temporary: fixed rule by rule in the commits that follow.
-    'typescript/await-thenable': 'off',
   },
   overrides: [
     // Tests keep unused helpers and swallow expected errors.

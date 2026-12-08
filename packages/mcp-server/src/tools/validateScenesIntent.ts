@@ -218,7 +218,7 @@ export async function runIntentChecks(opts: {
               }
             }
             try {
-              await page.setDefaultTimeout(timeout);
+              page.setDefaultTimeout(timeout);
               await replayInteractions(page, [step]);
             } catch (err) {
               result.status = "drifted";

@@ -8,16 +8,11 @@ export default defineConfig({
   // Some files carry ESLint disable comments for projects that run ESLint on them.
   options: { ...cloudflare.options, reportUnusedDisableDirectives: 'off' },
   rules: {
-    // Async server handlers catch their own errors; other promise misuse is still reported.
-    '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
     // Style preferences this project does not enforce.
     '@nkzw/no-instanceof': 'off',
     curly: 'off',
     'import/consistent-type-specifier-style': 'off',
     'import/no-namespace': 'off',
-    'no-irregular-whitespace': 'off',
-    'no-regex-spaces': 'off',
-    'no-self-compare': 'off',
     'object-shorthand': 'off',
     'quality/no-array-filter-map': 'off',
     'quality/no-chained-type-assertions': 'off',
@@ -42,6 +37,10 @@ export default defineConfig({
     'unicorn/prefer-string-replace-all': 'off',
     'unicorn/prefer-top-level-await': 'off',
     'unicorn/text-encoding-identifier-case': 'off',
+    // These can point at real bugs. Off only because they fail today and have not been worked through.
+    'no-irregular-whitespace': 'off',
+    'no-regex-spaces': 'off',
+    'no-self-compare': 'off',
     // Logging to the console is intentional here.
     'no-console': 'off',
     // Type safety and framework rules, deferred: each finding needs its own decision.
@@ -69,6 +68,13 @@ export default defineConfig({
     'typescript/no-require-imports': 'off',
   },
   overrides: [
+    // Its request handlers are async and catch their own errors.
+    {
+      files: ['packages/mcp-server/src/remotionBridge.ts'],
+      rules: {
+        '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { arguments: false } }],
+      },
+    },
     // Tests keep unused helpers and swallow expected errors.
     {
       files: ['packages/mcp-server/scripts/tests/**'],

@@ -68,7 +68,6 @@ export default defineConfig({
     // Lazy `require` in the CommonJS builds is intentional.
     'typescript/no-require-imports': 'off',
     // Temporary: fixed rule by rule in the commits that follow.
-    'no-useless-assignment': 'off',
     'typescript/await-thenable': 'off',
     'unicorn/prefer-set-has': 'off',
   },

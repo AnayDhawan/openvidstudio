@@ -359,7 +359,7 @@ function findLogo(repo: string): { file: string; rel: string } | null {
   const scored: { file: string; rel: string; score: number }[] = [];
   for (const dir of LOGO_DIRS) {
     const abs = path.join(repo, dir);
-    let entries: string[] = [];
+    let entries: string[];
     try {
       entries = fs.readdirSync(abs);
     } catch {

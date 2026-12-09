@@ -284,6 +284,11 @@ console.log("\n== Part 53: validate_scenes render mode, pure judgement (C7) ==")
     check("ratio labels are not claims", typedNumbers('<Chip>16:9</Chip>').length === 0 && typedNumbers('<Pill label="16:9" />').length === 0 && typedNumbers("<Clock>9:41</Clock>").length === 0);
     check("a ratio label does not hide a real claim of the same number", typedNumbers("<div>16:9 and 16 tools</div>").join() === "16");
     check("a decimal ratio goes whole, not half", typedNumbers("<span>3:1 and 3.27:1</span>").length === 0);
+    check("a colon in prose does not hide the number after it", typedNumbers("<p>Step 3: 42 tests passed</p><p>Version 2: 64 tools</p>").join() === "42,64");
+    // Code between a > and the next < is not JSX text (#274).
+    check("comparisons and arrow functions are not JSX text", typedNumbers("const on = frame >= 78 && frame < 90;\nconst a = frame > 42;\nconst f = (v) => interpolate(v, [0, 42], [0, 1]);\nreturn <div />;").length === 0);
+    check("generics and statements between elements are not JSX text", typedNumbers("const [n] = useState<number>(42);\nconst a = <br />; const total = 17; const b = <br />;").length === 0);
+    check("text after a closing tag, or after a tag with expression attributes, is still read", typedNumbers('<p><b>Hi</b> and 64 tools</p><span onClick={() => go(1)} style={{ left: 3 }}>in 47 builds</span>').join() === "64,47");
     // #274: animation arguments never render, so they are not claims either.
     check("interpolate, spring and frame comparisons are not claims", typedNumbers("const opacity = interpolate(frame, [0, 42], [0, 1]); const s = spring({ stiffness: 90 }); const tick = frame >= 78;").length === 0);
     check("Sequence props, camera keyframes and style values are not claims", typedNumbers('<Sequence from={15} durationInFrames={90}><div style={{ fontSize: 42 }} /></Sequence><CinematicScene camera={[{ frame: 0, scale: 1.04 }, { frame: 150, scale: 1.18 }]} />').length === 0);

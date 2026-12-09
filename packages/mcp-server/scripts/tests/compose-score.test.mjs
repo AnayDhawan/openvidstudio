@@ -97,6 +97,39 @@ check(
 setQuiet(false);
 // ---- checks ----
 
+console.log("\n== compose_score: the brief's bars convert to the spec's bars at the boundary ==");
+{
+  // The brief counts bars from 1 (write_brief validates `bar` is positive); the spec and the
+  // cues the script writes count from 0. No python needed for the pure conversion (#271).
+  const { impactPointsToPythonImpacts, buildComposeScoreSpec } = require(path.join(distDir, "tools", "composeScore.js"));
+  const impacts = impactPointsToPythonImpacts([{ name: "reveal", bar: 12, note: "the reveal lands here" }]);
+  check("brief bar 12 becomes spec atBar 11 (bars count from 1 in the brief, from 0 in the spec)", JSON.stringify(impacts) === JSON.stringify([{ label: "reveal", atBar: 11, atBeat: 0 }]));
+  const spec = buildComposeScoreSpec(
+    { bpm: 120, key: "C major", sectionMap: [{ label: "intro", startBar: 1, endBar: 3 }, { label: "reveal", startBar: 3, endBar: 5 }], impactPoints: [{ name: "reveal", bar: 3, note: "starts at bar 3" }] },
+    "demo",
+    "demo.mp3",
+    "demo.cues.json",
+    "demo.spectrogram.png",
+    "bed",
+  );
+  check("section lengths survive the conversion unchanged (endBar - startBar, 2 bars each)", JSON.stringify(spec.sections) === JSON.stringify([{ label: "intro", bars: 2 }, { label: "reveal", bars: 2 }]));
+  check("the spec's impact lands on the first bar of the second section", spec.impacts[0].atBar === 2);
+  check("a missing impactPoints array is fine", impactPointsToPythonImpacts(undefined).length === 0);
+  // Bar 0 is not a bar in the brief; converting it would put an impact before the score starts.
+  const rejects = (fn) => {
+    try {
+      fn();
+    } catch (e) {
+      return String(e.message);
+    }
+    return null;
+  };
+  const zero = rejects(() => impactPointsToPythonImpacts([{ name: "open", bar: 0, note: "" }]));
+  check("a bar below 1 is rejected, naming the impact and the bar", zero !== null && /"open"/.test(zero) && /bar 0/.test(zero) && /from 1/.test(zero));
+  check("a direct music override with bar 0 is rejected before a spec is built", rejects(() => buildComposeScoreSpec({ bpm: 120, key: "C major", sectionMap: [{ label: "intro", startBar: 1, endBar: 3 }], impactPoints: [{ name: "open", bar: 0, note: "" }] }, "demo", "demo.mp3", "demo.cues.json", "demo.spectrogram.png", "bed")) !== null);
+  check("bar 1 is the first bar of the score", impactPointsToPythonImpacts([{ name: "open", bar: 1, note: "" }])[0].atBar === 0);
+}
+
 console.log("\n== Part 2b: C3 compose_score real generation ==");
 {
   const python = spawnSync(process.platform === "win32" ? "where" : "which", ["python"], { encoding: "utf8" });
@@ -117,12 +150,21 @@ console.log("\n== Part 2b: C3 compose_score real generation ==");
         bpm: 120,
         key: "C major",
         sectionMap: [
-          { label: "intro", startBar: 0, endBar: 2 },
-          { label: "reveal", startBar: 2, endBar: 4 },
+          { label: "intro", startBar: 1, endBar: 3 },
+          { label: "reveal", startBar: 3, endBar: 5 },
         ],
-        impactPoints: [{ name: "reveal", bar: 2 }],
+        impactPoints: [{ name: "reveal", bar: 3 }],
       },
     });
+    // #271: an impact at brief bar 3 must land on the third bar the listener hears: at
+    // 120bpm a bar is 2s, so brief bar 3 is 0-based bar 2 at 4.0s, exactly where the
+    // reveal section starts. Before the boundary conversion it landed at 6.0s, one bar late.
+    const revealImpact = (result.cues.impacts ?? []).find((i) => i.label === "reveal");
+    const revealSection = (result.cues.sections ?? []).find((s) => s.label === "reveal");
+    check(
+      "an impact at brief bar 3 lands at 4.0s, on the reveal section's first bar (bars: brief from 1, cues from 0)",
+      revealImpact?.atBar === 2 && revealImpact?.atSeconds === 4 && revealSection?.startBar === 2 && revealSection?.startSeconds === 4,
+    );
     const cueResult = await runMusicCues({ projectRoot: scoreRoot, track: result.mp3Path });
     check(
       "C3 writes a real mp3, cues file, and spectrogram",
@@ -153,11 +195,11 @@ console.log("\n== compose_score: no percussion tick by default ==");
       bpm: 120,
       key: "A minor",
       sectionMap: [
-        { label: "tension", startBar: 0, endBar: 4 },
-        { label: "groove", startBar: 4, endBar: 8 },
-        { label: "peak", startBar: 8, endBar: 12 },
+        { label: "tension", startBar: 1, endBar: 5 },
+        { label: "groove", startBar: 5, endBar: 9 },
+        { label: "peak", startBar: 9, endBar: 13 },
       ],
-      impactPoints: [{ name: "peak", bar: 8 }],
+      impactPoints: [{ name: "peak", bar: 9 }],
     };
     const quiet = runComposeScore({ projectRoot: path.join(tmpRoot, "tick-none"), videoName: "tick-none", mode: "bed", music });
     const ticking = runComposeScore({

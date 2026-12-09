@@ -418,7 +418,8 @@ export function registerWriteBrief(server: McpServer): void {
         "never a duplicate copy of its actual color/type/motion values, which live only in design.ts); music " +
         "({ bpm, key, sectionMap: non-empty array of { label [\"intro\"/\"tension\"/\"reveal\"/\"groove\"/" +
         "\"break\"/\"peak\"/\"outro\", whatever subset applies], startBar, endBar }, impactPoints: array of " +
-        "{ name, bar, note } }); shotList (non-empty array of { beatId, real [boolean], provenance [which " +
+        "{ name, bar, note } -- music bars count from 1: bar 1 is the first bar of the score, endBar is the first " +
+        "bar of the next section, and compose_score converts to the 0-based bars its cues count); shotList (non-empty array of { beatId, real [boolean], provenance [which " +
         "real capture/tool's output, or what was constructed instead], whyConstructed [required when real " +
         "is false], focalPoint [the one thing in this shot that matters], deliberateHold [optional boolean: this beat is meant to hold still, so validate_scenes does not report its unchanging frames as dead] }). Optional: styleOverrides (array " +
         "of { rule, reason } for any STYLE.md default this video overrides) and sampleContent (array of " +

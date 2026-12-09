@@ -168,14 +168,25 @@ export function sectionsToPythonSections(sectionMap: MusicSection[]): { label: s
 }
 
 /**
- * impactPoints: [{name, bar, note}] to spec's impacts: [{label, atBar, atBeat}]. The
- * brief has no beat-level granularity, so atBeat is 0, which main() itself treats as
- * the default (`imp.get("atBeat", 0)`).
+ * impactPoints: [{name, bar, note}] to spec's impacts: [{label, atBar, atBeat}]. The brief
+ * counts bars from 1 (write_brief validates `bar` is positive, and "bar 12" in a note means
+ * the twelfth bar a listener hears), while the script and the cues it writes count from 0
+ * (its first section starts at bar 0, and useMusicClock's bars count from 0 too), so the
+ * boundary conversion happens here: brief bar 1 is spec atBar 0. The brief has no
+ * beat-level granularity, so atBeat is 0, which main() itself treats as the default
+ * (`imp.get("atBeat", 0)`).
  */
 export function impactPointsToPythonImpacts(
   impactPoints: MusicImpactPoint[] | undefined,
 ): { label: string; atBar: number; atBeat: number }[] {
-  return (impactPoints ?? []).map((p) => ({ label: p.name, atBar: p.bar, atBeat: 0 }));
+  return (impactPoints ?? []).map((p) => {
+    // Callers that skip the input schema (a direct `music` override) still reach this line, and bar 0 would
+    // become atBar -1: an impact before the score starts.
+    if (p.bar < 1) {
+      throw new Error(`Impact point "${p.name}" is at bar ${p.bar}, but the brief counts bars from 1: the first bar is bar 1.`);
+    }
+    return { label: p.name, atBar: p.bar - 1, atBeat: 0 };
+  });
 }
 
 interface ComposeScoreSpec {
@@ -439,7 +450,7 @@ const musicSectionSchema = z.object({
 
 const musicImpactSchema = z.object({
   name: z.string().min(1),
-  bar: z.number().int().nonnegative(),
+  bar: z.number().int().positive(),
   note: z.string().optional(),
 });
 
@@ -459,7 +470,10 @@ export function registerComposeScore(server: McpServer): void {
         "Builds a spec.json from a video's music plan (brief.json's `music` field, or a direct override) " +
         "and spawns packages/mcp-server/py/compose-score.py to compose and master an original score that " +
         "follows the brief's section arc (intro/tension/reveal/groove/break/peak/outro) and lands its impact " +
-        "points on the bar they were planned for. Writes the result to public/audio/music-bed.mp3 by default " +
+        "points on the bar they were planned for. Bars count from 1 in the brief (bar 1 is the first bar) " +
+        "and from 0 in the generated spec and the cues useMusicClock reads; this tool converts at the boundary, " +
+        "so a brief impact at bar 12 lands on the twelfth bar the listener hears. " +
+        "Writes the result to public/audio/music-bed.mp3 by default " +
         "(overridable via outFile, e.g. to A/B two tracks), which is exactly where stitch_composition's own " +
         "auto-detection already looks. Also writes public/audio/<stem>.cues.json with source: \"generated\", " +
         "so plan_music_cues treats it as ground truth and returns it directly rather than re-analyzing, and " +

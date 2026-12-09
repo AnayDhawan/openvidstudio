@@ -179,7 +179,14 @@ export function sectionsToPythonSections(sectionMap: MusicSection[]): { label: s
 export function impactPointsToPythonImpacts(
   impactPoints: MusicImpactPoint[] | undefined,
 ): { label: string; atBar: number; atBeat: number }[] {
-  return (impactPoints ?? []).map((p) => ({ label: p.name, atBar: p.bar - 1, atBeat: 0 }));
+  return (impactPoints ?? []).map((p) => {
+    // Callers that skip the input schema (a direct `music` override) still reach this line, and bar 0 would
+    // become atBar -1: an impact before the score starts.
+    if (p.bar < 1) {
+      throw new Error(`Impact point "${p.name}" is at bar ${p.bar}, but the brief counts bars from 1: the first bar is bar 1.`);
+    }
+    return { label: p.name, atBar: p.bar - 1, atBeat: 0 };
+  });
 }
 
 interface ComposeScoreSpec {
@@ -443,7 +450,7 @@ const musicSectionSchema = z.object({
 
 const musicImpactSchema = z.object({
   name: z.string().min(1),
-  bar: z.number().int().nonnegative(),
+  bar: z.number().int().positive(),
   note: z.string().optional(),
 });
 

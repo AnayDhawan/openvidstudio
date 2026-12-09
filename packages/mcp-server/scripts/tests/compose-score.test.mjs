@@ -115,6 +115,19 @@ console.log("\n== compose_score: the brief's bars convert to the spec's bars at 
   check("section lengths survive the conversion unchanged (endBar - startBar, 2 bars each)", JSON.stringify(spec.sections) === JSON.stringify([{ label: "intro", bars: 2 }, { label: "reveal", bars: 2 }]));
   check("the spec's impact lands on the first bar of the second section", spec.impacts[0].atBar === 2);
   check("a missing impactPoints array is fine", impactPointsToPythonImpacts(undefined).length === 0);
+  // Bar 0 is not a bar in the brief; converting it would put an impact before the score starts.
+  const rejects = (fn) => {
+    try {
+      fn();
+    } catch (e) {
+      return String(e.message);
+    }
+    return null;
+  };
+  const zero = rejects(() => impactPointsToPythonImpacts([{ name: "open", bar: 0, note: "" }]));
+  check("a bar below 1 is rejected, naming the impact and the bar", zero !== null && /"open"/.test(zero) && /bar 0/.test(zero) && /from 1/.test(zero));
+  check("a direct music override with bar 0 is rejected before a spec is built", rejects(() => buildComposeScoreSpec({ bpm: 120, key: "C major", sectionMap: [{ label: "intro", startBar: 1, endBar: 3 }], impactPoints: [{ name: "open", bar: 0, note: "" }] }, "demo", "demo.mp3", "demo.cues.json", "demo.spectrogram.png", "bed")) !== null);
+  check("bar 1 is the first bar of the score", impactPointsToPythonImpacts([{ name: "open", bar: 1, note: "" }])[0].atBar === 0);
 }
 
 console.log("\n== Part 2b: C3 compose_score real generation ==");

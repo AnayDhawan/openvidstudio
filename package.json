@@ -13,7 +13,8 @@
   "scripts": {
     "build": "pnpm --filter @openvidstudio/capture build && pnpm --filter @openvidstudio/mcp-server build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @openvidstudio/mcp-server test"
+    "test": "pnpm --filter @openvidstudio/mcp-server test",
+    "lint": "oxlint ."
   },
   "pnpm": {
     "overrides": {
@@ -27,5 +28,10 @@
       "body-parser": ">=2.4.0 <3",
       "zod": ">=4.6.6 <5"
     }
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "0.2.0",
+    "oxlint": "^1.97.0",
+    "tsrs": "7.1.0-rc.1"
   }
 }

@@ -206,7 +206,7 @@ function hasTransitions(beats: BeatLike[]): boolean {
   return beats.some((b) => b.start > 0 && typeof b.transition === "string" && b.transition !== "cut");
 }
 
-const AUTO_MUSIC_BEDS = ["music-bed.mp3"];
+const AUTO_MUSIC_BEDS = new Set(["music-bed.mp3"]);
 
 /**
  * The music layer a previous stitch of this video wrote, if any. Re-stitching regenerates the
@@ -231,7 +231,7 @@ export function readExistingMusicLayer(
   // beds are deliberately not pinned: a music-bed.mp3 that appears (or is replaced by
   // compose_score) after the first stitch should be picked up on the next one.
   const marker = text.match(/ovs-music-source: (\w+)/)?.[1];
-  const pinned = marker === "explicit" || marker === "preserved" || !AUTO_MUSIC_BEDS.includes(file);
+  const pinned = marker === "explicit" || marker === "preserved" || !AUTO_MUSIC_BEDS.has(file);
   return { file, volume, pinned };
 }
 

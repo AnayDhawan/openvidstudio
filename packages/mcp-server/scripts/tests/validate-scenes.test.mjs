@@ -280,6 +280,19 @@ console.log("\n== Part 53: validate_scenes render mode, pure judgement (C7) ==")
     check("digits inside identifiers and colours are not numbers", typedNumbers('<div style={{ color: "#ff5a1f", left: 300 }}>word12 and a2b</div>').length === 0);
     check("numbers in code, not in visible text, are not flagged", typedNumbers("const x = 42; const y = compute(1920, 1080);").length === 0);
     check("the same number twice is reported once", typedNumbers("<p>64 tools</p><p>64 again</p>").length === 1);
+    // #274: a ratio labels a shape or a clock face, not a claim, in JSX text and in a text prop.
+    check("ratio labels are not claims", typedNumbers('<Chip>16:9</Chip>').length === 0 && typedNumbers('<Pill label="16:9" />').length === 0 && typedNumbers("<Clock>9:41</Clock>").length === 0);
+    check("a ratio label does not hide a real claim of the same number", typedNumbers("<div>16:9 and 16 tools</div>").join() === "16");
+    check("a decimal ratio goes whole, not half", typedNumbers("<span>3:1 and 3.27:1</span>").length === 0);
+    check("a colon in prose does not hide the number after it", typedNumbers("<p>Step 3: 42 tests passed</p><p>Version 2: 64 tools</p>").join() === "42,64");
+    // Code between a > and the next < is not JSX text (#274).
+    check("comparisons and arrow functions are not JSX text", typedNumbers("const on = frame >= 78 && frame < 90;\nconst a = frame > 42;\nconst f = (v) => interpolate(v, [0, 42], [0, 1]);\nreturn <div />;").length === 0);
+    check("generics and statements between elements are not JSX text", typedNumbers("const [n] = useState<number>(42);\nconst a = <br />; const total = 17; const b = <br />;").length === 0);
+    check("text after a closing tag, or after a tag with expression attributes, is still read", typedNumbers('<p><b>Hi</b> and 64 tools</p><span onClick={() => go(1)} style={{ left: 3 }}>in 47 builds</span>').join() === "64,47");
+    // #274: animation arguments never render, so they are not claims either.
+    check("interpolate, spring and frame comparisons are not claims", typedNumbers("const opacity = interpolate(frame, [0, 42], [0, 1]); const s = spring({ stiffness: 90 }); const tick = frame >= 78;").length === 0);
+    check("Sequence props, camera keyframes and style values are not claims", typedNumbers('<Sequence from={15} durationInFrames={90}><div style={{ fontSize: 42 }} /></Sequence><CinematicScene camera={[{ frame: 0, scale: 1.04 }, { frame: 150, scale: 1.18 }]} />').length === 0);
+    check("a rendered claim beside animation arguments is still flagged", typedNumbers('<div>Ships 32 tools</div><Sequence durationInFrames={90}><span>in 47 builds</span></Sequence>').join() === "32,47");
 
     // Through the static pass, on real scene files.
     const { runValidateScenes } = require(path.join(distDir, "tools", "validateScenes.js"));
@@ -291,18 +304,20 @@ console.log("\n== Part 53: validate_scenes render mode, pure judgement (C7) ==")
     scene("Sourced", 'import facts from "../facts.json";\nconst copy = <div>Ships {facts.tools} tools, 32 of them</div>;');
     scene("OptedOut", "// ovs-numbers-ok: a step counter\nconst copy = <div>Step 12</div>;");
     scene("Clean", "const copy = <div>Ships the whole pipeline</div>;");
-    fs.writeFileSync(path.join(dir, "beats.json"), JSON.stringify({ fps: 30, beats: ["typed", "sourced", "opted-out", "clean"].map((id, i) => ({ id, start: i * 90, duration: 90 })) }));
+    scene("Ratio", 'const aspect = <Chip>16:9</Chip>;\nconst anim = <Sequence durationInFrames={42}><div style={{ scale: interpolate(frame, [0, 90], [0, 1]) }} /></Sequence>;');
+    fs.writeFileSync(path.join(dir, "beats.json"), JSON.stringify({ fps: 30, beats: ["typed", "sourced", "opted-out", "clean", "ratio"].map((id, i) => ({ id, start: i * 90, duration: 90 })) }));
     const out = runValidateScenes({ projectRoot: root, videoName: "c8" });
     const sourcing = (id) => out.findings.filter((f) => f.beatId === id && f.check === "numbers-sourcing");
     check("a scene that types a number and does not import facts is warned", sourcing("typed").length === 1 && sourcing("typed")[0].severity === "warning" && /32/.test(sourcing("typed")[0].message) && /collect_facts/.test(sourcing("typed")[0].message));
     check("a scene that imports facts.json is not", sourcing("sourced").length === 0);
     check("an ovs-numbers-ok comment opts a file out", sourcing("opted-out").length === 0);
     check("copy with no numbers is untouched", sourcing("clean").length === 0);
+    check("a ratio label and animation arguments raise no warning", sourcing("ratio").length === 0);
 
     // narration: "none" has no voice to miss; a voiced video with no mp3 still warns.
     const noVo = (o) => o.findings.filter((f) => /No narration at/.test(f.message));
-    check("a voiced video with no narration files warns per beat", noVo(out).length === 4);
-    fs.writeFileSync(path.join(dir, "beats.json"), JSON.stringify({ fps: 30, narration: "none", beats: ["typed", "sourced", "opted-out", "clean"].map((id, i) => ({ id, start: i * 90, duration: 90 })) }));
+    check("a voiced video with no narration files warns per beat", noVo(out).length === 5);
+    fs.writeFileSync(path.join(dir, "beats.json"), JSON.stringify({ fps: 30, narration: "none", beats: ["typed", "sourced", "opted-out", "clean", "ratio"].map((id, i) => ({ id, start: i * 90, duration: 90 })) }));
     check("narration:none raises no missing-narration warning", noVo(runValidateScenes({ projectRoot: root, videoName: "c8" })).length === 0);
   }
 

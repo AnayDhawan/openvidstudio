@@ -187,14 +187,43 @@ function declaredWidths(src: string): number[] {
  * true. This reads the scene source for numbers inside visible text (JSX text, and the string
  * props text, label, title, name, caption, value) and returns them. Years, version strings
  * and single digits are not claims and are skipped.
+ *
+ * Only numbers rendered into text are claims (#274). Animation arguments never render: they
+ * live inside `interpolate(...)`, `spring(...)`, `useCurrentFrame` comparisons, `Sequence`
+ * props, camera keyframes and style values. JSX text is only read after a real JSX tag, so code
+ * that happens to sit between a `>` and the next `<` (`frame >= 78 && frame < 90`, an arrow
+ * function, a generic) is not mistaken for it. A `d:d` shape label ("16:9", "9:16", a phone's
+ * "9:41") is likewise not a claim: neither side of the colon is a fact the scene is asserting
+ * from memory.
  */
+// One JSX tag: opening, closing, self-closing or fragment. Attribute values are strings or braces
+// nested up to three deep (`style={{ ... }}`, `camera={[{ ... }]}`). An opening `<` straight after a
+// word character, `)` or `]` is a generic or a comparison, not JSX; a closing `</` is always a tag.
+const JSX_TAG =
+  /(?:(?<![\w)\]])<(?:[A-Za-z][\w.:-]*)?|<\/(?:[A-Za-z][\w.:-]*)?)(?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}))?|\s+\{\.\.\.[^{}]*\})*\s*\/?>/g;
+
+/** The text that directly follows each JSX tag, up to the next tag or expression, when it holds a digit. */
+function jsxTextWithDigits(src: string): string[] {
+  const out: string[] = [];
+  for (const tag of src.matchAll(JSX_TAG)) {
+    const after = src.slice(tag.index! + tag[0].length);
+    const text = /^([^<>{}]*\d[^<>{}]*)(?=<)/.exec(after)?.[1];
+    // A `;` means this is a statement between two elements, not text a viewer reads.
+    if (text !== undefined && !text.includes(";")) out.push(text);
+  }
+  return out;
+}
+
 export function typedNumbers(src: string): string[] {
-  const candidates: string[] = [];
-  for (const m of src.matchAll(/>([^<>{}]*\d[^<>{}]*)</g)) candidates.push(m[1]!);
+  const candidates: string[] = jsxTextWithDigits(src);
   for (const m of src.matchAll(/\b(?:text|label|title|name|caption|value)\s*=\s*(?:"([^"]*\d[^"]*)"|'([^']*\d[^']*)')/g)) candidates.push((m[1] ?? m[2])!);
   const found: string[] = [];
   for (const text of candidates) {
-    for (const m of text.matchAll(/(?<![\w.])(v?)(\d(?:[\d,]*\d)?(?:\.\d+)?)(?![\w])/g)) {
+    // A number ratio labels a shape, a clock face or a measure ("16:9", "9:41", "3:1") and
+    // is not a claim about the product; drop the whole pair rather than one side, so a real
+    // claim of "16" elsewhere in the same file still fires (#274).
+    const visible = text.replace(/\b\d+(?:\.\d+)?:\d+(?:\.\d+)?\b/g, " ");
+    for (const m of visible.matchAll(/(?<![\w.])(v?)(\d(?:[\d,]*\d)?(?:\.\d+)?)(?![\w])/g)) {
       const token = m[2]!;
       if (m[1] === "v") continue;
       if (/^(19|20)\d{2}$/.test(token)) continue;

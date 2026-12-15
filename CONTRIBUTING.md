@@ -43,6 +43,7 @@ This is a pnpm workspace, so commands for one package take a filter:
 ```bash
 pnpm --filter @openvidstudio/mcp-server build
 pnpm typecheck      # every package
+pnpm lint           # oxlint; needs Node 22.18 or later, run after pnpm build
 ```
 
 To try your build with an agent, point your MCP config at the built server:

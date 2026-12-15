@@ -417,7 +417,7 @@ export async function runPreflight(input: PreflightInput): Promise<PreflightResu
     blocking: true,
   });
 
-  let writable = false;
+  let writable: boolean;
   try {
     const probe = path.join(projectRoot, ".openvidstudio-write-probe");
     fs.writeFileSync(probe, "");

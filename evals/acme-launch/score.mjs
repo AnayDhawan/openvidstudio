@@ -92,7 +92,7 @@ const description = read(descriptionPath);
   const withDash = textFiles.filter((f) => (read(f) ?? "").includes(EM_DASH)).map(rel);
   record("truth", "T3", "no em dash in the brief, beats, design, scenes or description", withDash.length === 0, withDash.join(", "));
 
-  let sourcing = [];
+  let sourcing;
   try {
     const { runValidateScenes } = require(path.join(dist, "tools", "validateScenes.js"));
     sourcing = runValidateScenes({ projectRoot: root, videoName }).findings.filter((f) => f.check === "numbers-sourcing");
@@ -128,7 +128,7 @@ const description = read(descriptionPath);
     record("gates", "G2", "validate_scenes in render mode (skipped by --no-render)", null);
     record("gates", "G2b", "...and measured every beat (skipped by --no-render)", null);
   } else {
-    let render = null;
+    let render;
     try {
       const { runValidateScenesFull } = require(path.join(dist, "tools", "validateScenes.js"));
       render = await runValidateScenesFull({ projectRoot: root, videoName, render: true });

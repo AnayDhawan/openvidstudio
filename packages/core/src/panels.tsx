@@ -83,7 +83,7 @@ function colorizeJsonLine(ln: string): React.ReactNode {
   const val = (v: string): React.ReactNode => {
     const t = v.replace(/,$/, "");
     const comma = v.endsWith(",") ? "," : "";
-    let col: string = color.textPrimary;
+    let col: string;
     if (/^".*"$/.test(t)) col = JSON_SYNTAX.string;
     else if (/^-?\d/.test(t)) col = JSON_SYNTAX.number;
     else if (t === "true") col = color.success;

@@ -179,3 +179,20 @@ jobs:
       - run: npm install -g @anthropic-ai/claude-code@2.1.263
       - run: claude plugin validate --strict ./plugins/openvidstudio
       - run: claude plugin validate .
+  lint:
+    # The lint preset needs Node 22.18 or later, so it runs apart from the Node 20 jobs.
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      # Type-aware rules read the built types of the sibling packages.
+      - run: pnpm build
+      - run: pnpm lint

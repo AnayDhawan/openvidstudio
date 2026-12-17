@@ -6,7 +6,9 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: [...cloudflare.ignorePatterns, '**/.*/**', 'plugins/**', 'reference/**', '**/dist/**', 'packages/mcp-server/templates/**', 'packages/mcp-server/docs/**'],
   // Some files carry ESLint disable comments for projects that run ESLint on them.
-  options: { ...cloudflare.options, reportUnusedDisableDirectives: 'off' },
+  // typeCheck: config 0.3.0 turns on a full TypeScript check inside lint, which also hits the
+  // eval and test fixtures that have no React types. Each package runs `tsc --noEmit` instead.
+  options: { ...cloudflare.options, reportUnusedDisableDirectives: 'off', typeCheck: false },
   rules: {
     // Style preferences this project does not enforce.
     '@nkzw/no-instanceof': 'off',

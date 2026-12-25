@@ -19,16 +19,16 @@
     "py"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@openvidstudio/capture": "workspace:*",
-    "@remotion/bundler": "4.0.547",
-    "@remotion/renderer": "4.0.547",
-    "playwright": "^1.65.1",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "playwright": "^1.66.1",
     "sharp": "^0.35.6",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "7.0.2"
   },
   "scripts": {

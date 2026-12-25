@@ -305,6 +305,17 @@ full-viewport recordings only: capture at the compensated viewport size
 and composite the whole frame (no post-hoc DOM-rect cropping of a moving
 recording, that's future work, see `PIPELINE.md`).
 
+**Frame rate and the recording head.** `capture_screen_recording` records at a
+constant 25 fps. During page animation, frames often arrive in pairs, so the
+recording may show only about 12.5 distinct visual updates per second even
+though the composition runs at 30 fps. Keep recorded motion slow and deliberate;
+use a screenshot for a beat that only needs to show a still state, and avoid
+relying on this recording for smooth, fast motion. Also inspect the start of
+each clip: its first 0.5 to 1.1 seconds may show a blank or partly loaded page. If
+that happens, adjust that scene's `from` offset manually to the first usable
+moment; there is no capture-time head-trim option yet, so tune the offset for
+each clip.
+
 ## Terminal casts
 
 Everything above is the browser path. A CLI, a build tool, or a package manager has no URL

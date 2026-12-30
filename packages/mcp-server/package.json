@@ -21,8 +21,8 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@openvidstudio/capture": "workspace:*",
-    "@remotion/bundler": "4.0.550",
-    "@remotion/renderer": "4.0.550",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/renderer": "4.0.551",
     "playwright": "^1.66.1",
     "sharp": "^0.35.6",
     "zod": "^4.6.6"

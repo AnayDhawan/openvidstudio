@@ -15,7 +15,7 @@
     "public"
   ],
   "peerDependencies": {
-    "@remotion/motion-blur": "4.0.550",
+    "@remotion/motion-blur": "4.0.551",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.550"
@@ -23,7 +23,7 @@
   "devDependencies": {
     "@fontsource/inter": "^5.3.2",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@remotion/motion-blur": "4.0.550",
+    "@remotion/motion-blur": "4.0.551",
     "@types/react": "19.3.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",

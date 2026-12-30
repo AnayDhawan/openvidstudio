@@ -34,8 +34,8 @@
     }
   },
   "devDependencies": {
-    "@cloudflare/oxlint-config": "0.3.0",
-    "oxlint": "^1.98.0",
+    "@cloudflare/oxlint-config": "0.4.0",
+    "oxlint": "^1.99.0",
     "tsrs": "7.1.0-rc.1"
   }
 }

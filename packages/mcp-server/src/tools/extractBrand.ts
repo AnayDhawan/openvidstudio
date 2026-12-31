@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { BeatsFile } from "../beats";
 import { resolveProjectRoot } from "../util";
 import { runTool } from "./mcp";
 
@@ -50,6 +51,8 @@ export interface ExtractBrandInput {
   sourceRepo: string;
   /** Skip writing src/brand.ts and just report what was found. */
   dryRun?: boolean;
+  /** Explicit palette selection; otherwise use an unambiguous saved browser-capture scheme. */
+  colorScheme?: "light" | "dark";
 }
 
 export interface BrandFinding {
@@ -89,6 +92,87 @@ function cssVars(css: string): Map<string, string> {
     if (!out.has(name)) out.set(name, value);
   }
   return out;
+}
+
+const DARK_MEDIA = /^@media\s*(?:(?:only\s+)?screen\s+and\s+)?\(\s*prefers-color-scheme\s*:\s*dark\s*\)$/i;
+const DARK_SELECTOR = /^(?:html|body|:root)?(?:\.dark|\[\s*data-theme\s*=\s*(?:"dark"|'dark'|dark)\s*\])$/;
+
+/** Read only global token rules, not component overrides or other conditional media rules. */
+function cssPalettes(css: string) {
+  const base = new Map<string, string>();
+  const dark = new Map<string, string>();
+  const darkSources = new Map<string, string>();
+  const text = css.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\*[\s\S]*?\*\//g, (part) =>
+    part.startsWith("/*") ? " " : part,
+  );
+  const stack: { header: string; start: number; nested: boolean }[] = [];
+  let boundary = 0;
+
+  // Track nesting so a :root inside a dark media block isn't mistaken for the base palette.
+  for (const m of text.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]/g)) {
+    const i = m.index;
+    if (m[0] === "{") {
+      const parent = stack[stack.length - 1];
+      if (parent) parent.nested = true;
+      stack.push({ header: text.slice(boundary, i).trim(), start: i + 1, nested: false });
+      boundary = i + 1;
+    } else if (m[0] === "}") {
+      const frame = stack.pop();
+      boundary = i + 1;
+      if (!frame || frame.nested) continue;
+      const selectors = frame.header.split(",").map((selector) => selector.trim());
+      const globalRule = selectors.some((selector) => /^(?::root|html|body)$/.test(selector))
+        || /^@theme(?:\s|$)/.test(frame.header);
+      const darkSelector = selectors.find((selector) => DARK_SELECTOR.test(selector));
+      const darkMedia = stack.find((ancestor) => DARK_MEDIA.test(ancestor.header));
+      if (stack.some((ancestor) => !DARK_MEDIA.test(ancestor.header) && !/^@layer(?:\s|$)/.test(ancestor.header))) continue;
+      if (!globalRule && !darkSelector) continue;
+
+      const declarations = cssVars(text.slice(frame.start, i) + "}");
+      if (darkSelector || darkMedia) {
+        const source = [darkMedia?.header, darkSelector ?? frame.header]
+          .filter(Boolean).join(" ").replace(/\s+/g, " ");
+        for (const [name, value] of declarations) {
+          dark.set(name, value);
+          darkSources.set(name, source);
+        }
+      }
+      if (globalRule && !darkMedia) {
+        for (const [name, value] of declarations) {
+          if (!base.has(name)) base.set(name, value);
+        }
+      }
+    } else if (m[0] === ";") {
+      boundary = i + 1;
+    }
+  }
+  return { base, dark, darkSources };
+}
+
+function hasDarkCaptures(root: string): boolean {
+  const videosDir = path.join(root, "src", "videos");
+  let sawDark = false;
+  let sawLight = false;
+  try {
+    for (const entry of fs.readdirSync(videosDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const text = readIf(path.join(videosDir, entry.name, "beats.json"));
+      if (!text) continue;
+      const manifest = JSON.parse(text) as Partial<BeatsFile> | null;
+      if (!Array.isArray(manifest?.beats)) continue;
+      for (const beat of manifest.beats) {
+        const visual = beat?.visual;
+        if (visual?.captureMethod !== "screenshot" && visual?.captureMethod !== "recording") continue;
+        if (visual.source !== undefined && visual.source !== "browser") continue;
+        sawDark ||= visual.colorScheme === "dark";
+        sawLight ||= visual.colorScheme === "light";
+      }
+    }
+  } catch {
+    // An incomplete or unreadable project isn't evidence of a dark palette.
+    return false;
+  }
+  return sawDark && !sawLight;
 }
 
 /**
@@ -259,7 +343,7 @@ function extractColorsFromSvg(svg: string, from: string): BrandFinding[] {
   return findings;
 }
 
-function mapTokens(vars: Map<string, string>, from: string): BrandFinding[] {
+function mapTokens(vars: Map<string, string>, from: string, sources?: Map<string, string>): BrandFinding[] {
   const found: BrandFinding[] = [];
   const taken = new Set<string>();
 
@@ -270,7 +354,8 @@ function mapTokens(vars: Map<string, string>, from: string): BrandFinding[] {
       const hit = COLOR_VALUE.exec(value);
       // A var that points at another var is not a colour we can resolve here.
       if (!hit) continue;
-      found.push({ token: String(token), value: hit[1], from: `${from} (--${name})` });
+      const source = sources?.get(name);
+      found.push({ token: String(token), value: hit[1], from: `${from} (${source ? `${source}, ` : ""}--${name})` });
       taken.add(String(token));
       break;
     }
@@ -422,13 +507,19 @@ export async function runExtractBrand(input: ExtractBrandInput): Promise<Extract
   const found: BrandFinding[] = [];
   let cssText: string | null = null;
   let cssFrom = "";
+  const darkRequested = input.colorScheme === "dark" || (input.colorScheme === undefined && hasDarkCaptures(root));
+  let darkFound = false;
 
   for (const rel of CSS_CANDIDATES) {
     const text = readIf(path.join(repo, rel));
     if (!text) continue;
     cssText = text;
     cssFrom = rel;
-    found.push(...mapTokens(cssVars(text), rel));
+    const { base, dark, darkSources } = cssPalettes(text);
+    const overrides = darkRequested ? mapTokens(dark, rel, darkSources) : [];
+    darkFound = overrides.length > 0;
+    const overridden = new Set(overrides.map((f) => f.token));
+    found.push(...overrides, ...mapTokens(base, rel).filter((f) => !overridden.has(f.token)));
     break;
   }
 
@@ -493,7 +584,7 @@ export async function runExtractBrand(input: ExtractBrandInput): Promise<Extract
     fs.writeFileSync(brandFile, renderBrandFile(found, fonts, logoStatic, repo), "utf8");
   }
 
-  const note =
+  const note = (
     found.length === 0 && !fonts.ui && !fonts.mono
       ? `Nothing machine readable was found in ${repo}. Looked for CSS custom properties in ` +
         `${CSS_CANDIDATES.join(", ")}, a Tailwind config, and next/font imports in the layout. ` +
@@ -506,7 +597,8 @@ export async function runExtractBrand(input: ExtractBrandInput): Promise<Extract
             : "") +
         `${fonts.from ? `, fonts from ${fonts.from}` : ""}` +
         `${logo ? `, and a logo at ${logo.rel}` : ""}. ` +
-        `Everything unresolved stayed at the openvidstudio default.`;
+        `Everything unresolved stayed at the openvidstudio default.`) +
+    (darkRequested && !darkFound ? " Dark palette requested, but no dark palette was found; retained the available fallback colours." : "");
 
   const nextStep = input.dryRun
     ? "Dry run, nothing written. Re-run without dryRun to write src/brand.ts."
@@ -534,7 +626,9 @@ export function registerExtractBrand(server: McpServer): void {
       description:
         "Point this at the repo being filmed and the video wears that product's identity instead " +
         "of openvidstudio's defaults. It reads Tailwind v4 @theme blocks and :root custom " +
-        "properties from the usual globals.css locations, falls back to a tailwind.config file, " +
+        "properties from the usual globals.css locations. With colorScheme: dark or an unambiguous saved " +
+        "dark browser-capture scheme, .dark, [data-theme=dark] and prefers-color-scheme: dark rules override " +
+        "the base palette. Explicit light wins over saved capture schemes. It falls back to a tailwind.config file, " +
         "picks fonts out of next/font imports in the layout or, failing that, @fontsource/* " +
         "dependencies in package.json, and copies the best wordmark or logo it can find into the " +
         "video project. If no CSS design token turned up a palette at all, it parses the fill " +
@@ -552,6 +646,7 @@ export function registerExtractBrand(server: McpServer): void {
         projectRoot: z.string().optional(),
         sourceRepo: z.string().min(1),
         dryRun: z.boolean().optional(),
+        colorScheme: z.enum(["light", "dark"]).optional().describe("Palette selection; defaults to an unambiguous explicitly dark saved browser-capture scheme, otherwise the base palette."),
       },
     },
     async (input) => runTool("extract_brand", () => runExtractBrand(input)),

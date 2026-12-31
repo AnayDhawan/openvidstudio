@@ -297,6 +297,13 @@ Do not click a theme toggle afterwards unless the beat explicitly needs light mo
 usually flips the capture back to light. Check `document.documentElement.dataset.theme` after
 the interaction when a project uses a `data-theme` attribute.
 
+Use `extract_brand` with `colorScheme: "dark"` before scaffolding dark scenes. It overrides the
+base palette with global `.dark`, `[data-theme="dark"]` and dark preference media rules,
+reports the source of each override, and notes when no dark palette is found. If no scheme is
+passed, an existing project with explicit dark browser capture beats and no explicit light beats
+uses the dark palette; mixed schemes keep the base palette. This is static token extraction,
+not a full browser CSS cascade. Pass `colorScheme: "light"` to use the base palette explicitly.
+
 For `captureMethod: "recording"` beats, the same zoom-desync check in step
 1 still applies before you start recording: verify the effective viewport
 matches what you requested before you hit record, since the desync is set

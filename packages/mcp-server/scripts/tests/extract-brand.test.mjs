@@ -150,4 +150,67 @@ console.log("\n== Part 40: extract_brand finds a palette in the logo when there 
   fs.rmSync(fontRepo, { recursive: true, force: true });
 }
 
+{
+  const { runExtractBrand } = require(path.join(distDir, "tools", "extractBrand.js"));
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "ovs-brand-dark-"));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "ovs-brand-project-"));
+  try {
+    const cssPath = path.join(repo, "src", "index.css");
+    fs.mkdirSync(path.dirname(cssPath), { recursive: true });
+    fs.writeFileSync(cssPath, `
+      .dark { --background: #101010; }
+      @theme { --color-panel: #aabbcc; }
+      :root { --background: #fff; --foreground: #222; --accent: #123456; --success: #008800; }
+      .dark-card { --success: #badbad; }
+      .dark .widget { --success: #f00; }
+      [data-theme="dark"] { --foreground: #eee }
+      @media (prefers-color-scheme: dark) {
+        :root { --accent: #abcdef; }
+      }
+      @media not (prefers-color-scheme: dark) {
+        :root { --accent: #f00; }
+      }
+      /* .dark { --success: #f00; } */
+    `, "utf8");
+    const input = { projectRoot: project, sourceRepo: repo, dryRun: true };
+    const byToken = (r) => Object.fromEntries(r.found.map((f) => [f.token, f]));
+    const light = byToken(await runExtractBrand(input));
+    check("without dark capture or explicit option the base palette is used", light.bg0?.value === "#fff" && light.textPrimary?.value === "#222" && light.accent?.value === "#123456");
+    const dark = byToken(await runExtractBrand({ ...input, colorScheme: "dark" }));
+    check("dark class overrides the base background", dark.bg0?.value === "#101010");
+    check("dark data-theme overrides the foreground even without a trailing semicolon", dark.textPrimary?.value === "#eee");
+    check("dark media query overrides the accent", dark.accent?.value === "#abcdef");
+    check("unrelated selectors and commented rules cannot override the base success colour", dark.success?.value === "#008800");
+    check("Tailwind theme tokens remain available with either palette", light.panel?.value === "#aabbcc" && dark.panel?.value === "#aabbcc");
+    check("dark findings name the file, custom property and dark rule", dark.bg0?.from.includes("src/index.css") && dark.bg0.from.includes(".dark") && dark.bg0.from.includes("--background") && dark.textPrimary?.from.includes("data-theme") && dark.accent?.from.includes("prefers-color-scheme"));
+
+    const written = await runExtractBrand({ ...input, dryRun: false, colorScheme: "dark" });
+    const brand = fs.readFileSync(written.brandFile, "utf8");
+    check("a non-dry-run writes each role once with the dark value and source", brand.includes('bg0: "#101010"') && brand.includes("(.dark, --background)") && brand.match(/bg0:/g)?.length === 1);
+
+    const beatsDir = path.join(project, "src", "videos", "demo");
+    fs.mkdirSync(beatsDir, { recursive: true });
+    fs.writeFileSync(path.join(beatsDir, "beats.json"), JSON.stringify({
+      beats: [{ visual: { captureMethod: "screenshot", colorScheme: "dark" } }],
+    }));
+    check("a persisted dark browser capture selects the dark palette", byToken(await runExtractBrand(input)).bg0?.value === "#101010");
+    check("explicit light scheme overrides the persisted capture", byToken(await runExtractBrand({ ...input, colorScheme: "light" })).bg0?.value === "#fff");
+
+    fs.writeFileSync(path.join(beatsDir, "beats.json"), JSON.stringify({
+      beats: [
+        { visual: { captureMethod: "screenshot", colorScheme: "dark" } },
+        { visual: { captureMethod: "recording", colorScheme: "light" } },
+      ],
+    }));
+    check("mixed capture schemes do not guess a single dark palette", byToken(await runExtractBrand(input)).bg0?.value === "#fff");
+
+    fs.writeFileSync(cssPath, ":root { --background: #fff; }");
+    const noDark = await runExtractBrand({ ...input, colorScheme: "dark" });
+    check("a requested but absent dark palette is reported, with base fallback", byToken(noDark).bg0?.value === "#fff" && /dark palette/i.test(noDark.note) && /not found|no dark palette/i.test(noDark.note));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(project, { recursive: true, force: true });
+  }
+}
+
 finish();
